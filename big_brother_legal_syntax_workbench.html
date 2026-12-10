@@ -1,0 +1,2711 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Big Brother — Legal Syntax Workbench</title>
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS (Light & Dark Themes — 100% Standalone, Zero CDNs)
+       ===================================================================== */
+    :root {
+      --bg-canvas: #ffffff;
+      --bg-sidebar: #f7f7f8;
+      --bg-surface: #f8fafc;
+      --bg-surface-hover: #eef2f6;
+      --bg-card: #ffffff;
+      --bg-input: #f8fafc;
+      --bg-code: #0f172a;
+      --text-code: #6ee7b7;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-color: #e5e7eb;
+      --border-strong: #cbd5e1;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --success: #059669;
+      --success-hover: #047857;
+      --success-soft: #ecfdf5;
+      --success-border: #a7f3d0;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --warning-border: #fde68a;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --purple-border: #ddd6fe;
+      --hf-yellow: #f59e0b;
+      --hf-soft: #fffbeb;
+      --hf-border: #fcd34d;
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.14);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg-canvas: #0f1117;
+      --bg-sidebar: #171923;
+      --bg-surface: #1e2130;
+      --bg-surface-hover: #272a36;
+      --bg-card: #1a1d28;
+      --bg-input: #141720;
+      --bg-code: #0b0d12;
+      --text-code: #6ee7b7;
+      --text-primary: #f4f4f5;
+      --text-secondary: #d4d4d8;
+      --text-muted: #a1a1aa;
+      --border-color: #272a36;
+      --border-strong: #3f4458;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --accent-border: rgba(59, 130, 246, 0.35);
+      --success: #10b981;
+      --success-hover: #059669;
+      --success-soft: rgba(16, 185, 129, 0.15);
+      --success-border: rgba(16, 185, 129, 0.32);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.15);
+      --warning-border: rgba(245, 158, 11, 0.32);
+      --danger: #f87171;
+      --danger-soft: rgba(239, 68, 68, 0.15);
+      --danger-border: rgba(239, 68, 68, 0.35);
+      --purple: #a78bfa;
+      --purple-soft: rgba(139, 92, 246, 0.16);
+      --purple-border: rgba(139, 92, 246, 0.35);
+      --hf-yellow: #fbbf24;
+      --hf-soft: rgba(245, 158, 11, 0.14);
+      --hf-border: rgba(245, 158, 11, 0.35);
+      --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.32);
+      --shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    /* =====================================================================
+       BASE RESET & SHELL
+       ===================================================================== */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      font-family: var(--font-sans);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: transparent; padding: 0; }
+    button:disabled { cursor: not-allowed; opacity: 0.45; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+
+    .app-shell { display: flex; height: 100vh; width: 100vw; overflow: hidden; }
+
+    /* =====================================================================
+       LEFT SIDEBAR
+       ===================================================================== */
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 30; }
+    .sidebar-backdrop.open { display: block; }
+
+    .sidebar {
+      width: 280px; min-width: 280px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-color);
+      display: flex; flex-direction: column; height: 100%;
+      transition: width 0.22s ease, min-width 0.22s ease, transform 0.22s ease;
+      z-index: 40; overflow: hidden;
+    }
+    .sidebar.collapsed { width: 0; min-width: 0; border-right: none; }
+
+    @media (max-width: 960px) {
+      .sidebar {
+        position: fixed; top: 0; left: 0; bottom: 0;
+        transform: translateX(-100%);
+        width: 280px !important; min-width: 280px !important;
+        border-right: 1px solid var(--border-color) !important;
+      }
+      .sidebar.mobile-open { transform: translateX(0); }
+    }
+
+    .sidebar-top {
+      padding: 14px 14px 12px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+
+    .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .brand-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+    .avatar-btn {
+      position: relative;
+      width: 38px; height: 38px; border-radius: 50%;
+      background: var(--accent); color: #fff;
+      font-size: 13px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0; box-shadow: var(--shadow-xs);
+      border: 2px solid var(--bg-card);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .avatar-btn:hover { transform: scale(1.05); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+    .avatar-status-dot {
+      position: absolute; bottom: -1px; right: -1px;
+      width: 11px; height: 11px; border-radius: 50%;
+      background: #94a3b8; border: 2px solid var(--bg-sidebar);
+    }
+    .avatar-status-dot.linked { background: #10b981; }
+
+    .brand-title-wrap { display: flex; align-items: center; gap: 6px; }
+    .brand-title { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); }
+
+    .icon-btn {
+      width: 32px; height: 32px; border-radius: var(--radius-sm);
+      display: inline-flex; align-items: center; justify-content: center;
+      color: var(--text-secondary); flex-shrink: 0;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .icon-btn:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
+
+    .new-chat-btn {
+      width: 100%; padding: 10px 14px; border-radius: var(--radius-full);
+      background: var(--accent); color: #fff;
+      font-size: 13px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      box-shadow: var(--shadow-xs);
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .new-chat-btn:hover { background: var(--accent-hover); }
+    .new-chat-btn:active { transform: scale(0.985); }
+
+    .history-section { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 12px 10px 8px; }
+    .history-header { display: flex; align-items: center; justify-content: space-between; padding: 0 6px 8px; }
+    .history-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); }
+    .new-folder-btn {
+      font-size: 11px; font-weight: 600; color: var(--accent);
+      padding: 4px 8px; border-radius: 6px;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .new-folder-btn:hover { background: var(--accent-soft); }
+
+    .search-wrap { position: relative; margin: 0 4px 10px; }
+    .search-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+    .search-input {
+      width: 100%; padding: 7px 10px 7px 30px;
+      border-radius: var(--radius-sm); border: 1px solid var(--border-color);
+      background: var(--bg-card); font-size: 12px; outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+
+    .history-list { flex: 1; overflow-y: auto; padding-right: 2px; display: flex; flex-direction: column; gap: 6px; }
+
+    .folder-group { border-radius: var(--radius-sm); transition: background 0.15s ease; }
+    .folder-group.drag-over { background: var(--accent-soft); outline: 2px dashed var(--accent); }
+    .folder-header { display: flex; align-items: center; justify-content: space-between; padding: 6px; border-radius: var(--radius-sm); gap: 4px; user-select: none; }
+    .folder-header:hover { background: var(--bg-surface-hover); }
+    .folder-toggle { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; text-align: left; font-size: 12px; font-weight: 600; color: var(--text-primary); }
+    .folder-chevron { transition: transform 0.15s ease; color: var(--text-muted); flex-shrink: 0; }
+    .folder-group.collapsed .folder-chevron { transform: rotate(-90deg); }
+    .folder-name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .folder-count { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: var(--radius-full); background: var(--bg-surface-hover); color: var(--text-muted); flex-shrink: 0; }
+
+    .folder-actions { display: flex; align-items: center; gap: 2px; opacity: 0; transition: opacity 0.15s ease; }
+    .folder-header:hover .folder-actions, .folder-header:focus-within .folder-actions { opacity: 1; }
+
+    .mini-btn { width: 24px; height: 24px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); }
+    .mini-btn:hover { background: var(--bg-card); color: var(--text-primary); }
+    .mini-btn.danger:hover { background: var(--danger-soft); color: var(--danger); }
+
+    .folder-chats { display: flex; flex-direction: column; gap: 2px; padding: 2px 0 4px 10px; }
+    .folder-group.collapsed .folder-chats { display: none; }
+
+    .inline-edit-input { width: 100%; font-size: 12px; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--accent); background: var(--bg-card); color: var(--text-primary); outline: none; }
+
+    .chat-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 7px 8px; border-radius: var(--radius-sm); cursor: pointer;
+      border: 1px solid transparent; transition: background 0.15s ease;
+    }
+    .chat-item:hover { background: var(--bg-surface-hover); }
+    .chat-item.active { background: var(--accent-soft); border-color: var(--accent-border); }
+    .chat-item.dragging { opacity: 0.45; }
+    .chat-item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .chat-item-title { font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chat-item.active .chat-item-title { font-weight: 600; color: var(--accent); }
+    .chat-item-meta { font-size: 10.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chat-item-actions { display: flex; align-items: center; gap: 2px; opacity: 0; transition: opacity 0.15s ease; flex-shrink: 0; }
+    .chat-item:hover .chat-item-actions, .chat-item.active .chat-item-actions { opacity: 1; }
+
+    .move-menu {
+      position: fixed; z-index: 100; min-width: 185px;
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: var(--radius-md); box-shadow: var(--shadow-lg);
+      padding: 6px; display: none; flex-direction: column; gap: 2px;
+    }
+    .move-menu.open { display: flex; }
+    .move-menu-title { font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); padding: 4px 8px; }
+    .move-menu-item { text-align: left; padding: 7px 8px; border-radius: 6px; font-size: 12px; color: var(--text-primary); display: flex; align-items: center; gap: 6px; }
+    .move-menu-item:hover { background: var(--bg-surface-hover); }
+
+    .sidebar-footer {
+      padding: 10px 12px; border-top: 1px solid var(--border-color);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .footer-profile-btn {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 10px; border-radius: var(--radius-sm);
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      font-size: 12px; font-weight: 600; color: var(--text-primary);
+    }
+    .footer-profile-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .footer-bottom-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .theme-btn { flex: 1; display: flex; align-items: center; gap: 7px; padding: 7px 9px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+    .theme-btn:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
+
+    /* =====================================================================
+       MAIN AREA & TOP BAR
+       ===================================================================== */
+    .main-area { flex: 1; min-width: 0; display: flex; flex-direction: column; height: 100%; background: var(--bg-canvas); }
+    .top-bar {
+      height: 56px; padding: 0 20px; border-bottom: 1px solid var(--border-color);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      flex-shrink: 0; background: var(--bg-canvas);
+    }
+    .top-bar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+    .stepper { display: flex; align-items: center; gap: 8px; }
+    .step-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 11px; border-radius: var(--radius-full);
+      font-size: 12px; font-weight: 500; color: var(--text-muted); white-space: nowrap;
+    }
+    .step-pill:hover:not(:disabled) { background: var(--bg-surface-hover); color: var(--text-primary); }
+    .step-pill.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .step-pill.done { color: var(--text-primary); }
+    .step-num { width: 18px; height: 18px; border-radius: 50%; font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; background: var(--bg-surface-hover); color: var(--text-muted); }
+    .step-pill.active .step-num { background: var(--accent); color: #fff; }
+    .step-pill.done .step-num { background: var(--success); color: #fff; }
+    .stepper-dash { width: 26px; border-top: 2px dashed var(--border-strong); flex-shrink: 0; }
+
+    .hf-top-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 11px; border-radius: var(--radius-full);
+      background: var(--bg-surface); border: 1px solid var(--border-color);
+      color: var(--text-secondary); font-size: 11.5px; font-weight: 600; white-space: nowrap;
+    }
+    .hf-top-pill:hover { border-color: var(--accent); color: var(--accent); }
+    .hf-top-pill.linked { background: var(--success-soft); border-color: var(--success-border); color: var(--success); }
+
+    @media (max-width: 640px) {
+      .stepper-dash { width: 10px; }
+      .step-pill { padding: 5px 7px; font-size: 11px; }
+      .hf-top-pill { display: none !important; }
+    }
+
+    /* =====================================================================
+       PAGES & CARDS
+       ===================================================================== */
+    .page-view { display: none; flex: 1; min-height: 0; flex-direction: column; overflow-y: auto; }
+    .page-view.active { display: flex; animation: fadeSlide 0.18s ease; }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    .page-container { width: 100%; max-width: 800px; margin: 0 auto; padding: 24px 20px 44px; }
+    .page-container.wide { max-width: 1120px; }
+
+    .phase-header-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .phase-circle {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--accent); color: #fff;
+      font-size: 14px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .phase-title { font-size: 23px; font-weight: 800; letter-spacing: -0.02em; color: var(--accent); margin: 0; }
+    .page-sub { font-size: 13.5px; color: var(--text-muted); margin: 0 0 18px; }
+
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg); padding: 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column; gap: 20px;
+    }
+
+    .field-group { display: flex; flex-direction: column; gap: 8px; }
+    .field-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .field-label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+
+    .segmented-2 {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px;
+      padding: 4px; border-radius: var(--radius-md);
+      background: var(--bg-surface); border: 1px solid var(--border-color);
+    }
+    .seg-btn { padding: 9px 10px; border-radius: var(--radius-sm); font-size: 12.5px; font-weight: 500; color: var(--text-secondary); text-align: center; transition: background 0.15s ease, color 0.15s ease; }
+    .seg-btn:hover { color: var(--text-primary); }
+    .seg-btn.active { background: var(--bg-card); color: var(--accent); font-weight: 700; box-shadow: var(--shadow-xs); }
+
+    .legal-steps-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (max-width: 640px) { .legal-steps-grid { grid-template-columns: 1fr; } }
+    .legal-step-card {
+      text-align: left; padding: 13px 14px; border-radius: var(--radius-md);
+      border: 1.5px solid var(--border-color); background: var(--bg-input);
+      display: flex; flex-direction: column; gap: 5px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .legal-step-card:hover { border-color: var(--border-strong); background: var(--bg-surface); }
+    .legal-step-card.active { border-color: var(--accent); background: var(--accent-soft); }
+    .legal-step-top { display: flex; align-items: center; gap: 8px; }
+    .legal-step-badge { width: 22px; height: 22px; border-radius: 50%; background: var(--bg-surface-hover); color: var(--text-secondary); font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .legal-step-card.active .legal-step-badge { background: var(--accent); color: #fff; }
+    .legal-step-title { font-size: 13px; font-weight: 700; }
+    .legal-step-desc { font-size: 11.5px; color: var(--text-muted); line-height: 1.4; }
+
+    .input-control, .select-control, .textarea-control {
+      width: 100%; padding: 9px 12px; border-radius: var(--radius-md);
+      border: 1px solid var(--border-color); background: var(--bg-input);
+      color: var(--text-primary); font-size: 13px; outline: none;
+    }
+    .input-control:focus, .select-control:focus, .textarea-control:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .textarea-control { resize: vertical; line-height: 1.5; }
+
+    .row-flex { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 9px 14px; border-radius: var(--radius-md);
+      font-size: 12.5px; font-weight: 600; white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.985); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: var(--success-hover); }
+    .btn-secondary { background: var(--bg-surface); border: 1px solid var(--border-color); color: var(--text-primary); }
+    .btn-secondary:hover:not(:disabled) { background: var(--bg-surface-hover); }
+    .btn-danger-outline { background: var(--danger-soft); border: 1px solid var(--danger-border); color: var(--danger); }
+    .btn-run { width: 100%; padding: 13px 18px; font-size: 14px; }
+
+    .banner { padding: 10px 13px; border-radius: var(--radius-md); font-size: 12px; line-height: 1.5; display: flex; align-items: flex-start; gap: 9px; }
+    .banner.info { background: var(--accent-soft); border: 1px solid var(--accent-border); }
+    .banner.success { background: var(--success-soft); border: 1px solid var(--success-border); }
+    .banner.warning { background: var(--warning-soft); border: 1px solid var(--warning-border); }
+    .banner.danger { background: var(--danger-soft); border: 1px solid var(--danger-border); }
+
+    .status-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: var(--radius-full); background: var(--bg-surface); border: 1px solid var(--border-color); color: var(--text-muted); }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); }
+    .status-pill.ok { color: var(--success); border-color: var(--success-border); background: var(--success-soft); }
+    .status-pill.ok .status-dot { background: var(--success); }
+    .status-pill.warn { color: var(--warning); border-color: var(--warning-border); background: var(--warning-soft); }
+    .status-pill.warn .status-dot { background: var(--warning); }
+
+    .dropzone {
+      border: 2px dashed var(--border-strong); border-radius: var(--radius-lg);
+      padding: 18px 16px; text-align: center; background: var(--bg-input); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: var(--accent-soft); }
+
+    .demo-chip-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 11px; border-radius: var(--radius-sm);
+      background: var(--bg-surface); border: 1px solid var(--border-color);
+      font-size: 12px; font-weight: 600; color: var(--text-primary);
+    }
+    .demo-chip-btn:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+    .file-list { display: flex; flex-direction: column; gap: 8px; }
+    .file-card { border: 1px solid var(--border-color); background: var(--bg-surface); border-radius: var(--radius-md); overflow: hidden; }
+    .file-card-top { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; gap: 10px; }
+    .file-preview-box { display: none; border-top: 1px solid var(--border-color); background: var(--bg-code); color: #e2e8f0; font-family: var(--font-mono); font-size: 11.5px; padding: 10px 12px; max-height: 160px; overflow: auto; white-space: pre-wrap; }
+    .file-card.expanded .file-preview-box { display: block; }
+    .link-btn { font-size: 12px; font-weight: 600; color: var(--accent); display: inline-flex; align-items: center; gap: 4px; }
+    .link-btn:hover { text-decoration: underline; }
+
+    /* =====================================================================
+       PAGE 2: LOADING
+       ===================================================================== */
+    .loading-center { max-width: 560px; margin: auto; padding: 32px 20px; text-align: center; width: 100%; }
+    .pulse-core-wrap { position: relative; width: 76px; height: 76px; margin: 18px auto; display: flex; align-items: center; justify-content: center; }
+    .pulse-ring { position: absolute; inset: 0; border-radius: 50%; background: var(--accent-soft); animation: pulseAnim 2s ease-in-out infinite; }
+    @keyframes pulseAnim { 0%, 100% { transform: scale(0.92); opacity: 0.7; } 50% { transform: scale(1.18); opacity: 0.25; } }
+    .pulse-core { position: relative; width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, #2563eb, #4f46e5); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-sm); }
+
+    .chips-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 12px 0 18px; }
+    .chip { font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: var(--radius-sm); background: var(--bg-surface); border: 1px solid var(--border-color); color: var(--text-secondary); }
+    .chip.accent { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+    .chip.lang { background: var(--purple-soft); border-color: var(--purple-border); color: var(--purple); }
+    .chip.hf { background: var(--hf-soft); border-color: var(--hf-border); color: var(--warning); }
+
+    .progress-track { width: 100%; height: 8px; border-radius: var(--radius-full); background: var(--bg-surface-hover); overflow: hidden; margin-bottom: 10px; }
+    .progress-fill { height: 100%; width: 10%; background: var(--accent); border-radius: var(--radius-full); transition: width 0.28s ease; }
+
+    .checklist-box { text-align: left; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; margin: 14px 0; }
+    .check-row { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--text-muted); }
+    .check-row.active { color: var(--accent); font-weight: 600; }
+    .check-row.done { color: var(--text-primary); }
+    .check-icon { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1.5px solid var(--border-strong); }
+    .check-row.done .check-icon { background: var(--success-soft); border-color: var(--success); color: var(--success); }
+    .check-row.active .check-icon { border: 2px solid var(--accent); border-top-color: transparent; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .live-log-box { text-align: left; background: var(--bg-code); color: var(--text-code); font-family: var(--font-mono); font-size: 11.5px; padding: 10px 12px; border-radius: var(--radius-md); max-height: 110px; overflow-y: auto; white-space: pre-wrap; margin-bottom: 16px; }
+
+    /* =====================================================================
+       PAGE 3: OUTPUT
+       ===================================================================== */
+    .output-scroll { flex: 1; overflow-y: auto; min-height: 0; }
+    .output-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border-color); margin-bottom: 14px; }
+    .output-title-input { font-size: 18px; font-weight: 700; background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); padding: 3px 6px; color: var(--text-primary); min-width: 220px; }
+    .output-title-input:hover { border-color: var(--border-color); }
+    .output-title-input:focus { outline: none; border-color: var(--accent); background: var(--bg-input); }
+
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .tabs-bar { display: flex; gap: 4px; border-bottom: 1px solid var(--border-color); margin-bottom: 14px; }
+    .tab-btn { padding: 10px 14px; font-size: 12.5px; font-weight: 600; color: var(--text-muted); border-bottom: 2px solid transparent; }
+    .tab-btn:hover { color: var(--text-primary); }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    .legend-bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 11px 14px; border-radius: var(--radius-md); background: var(--bg-surface); border: 1px solid var(--border-color); margin-bottom: 14px; }
+    .legend-item { font-size: 11.5px; font-weight: 600; padding: 4px 9px; border-radius: 6px; cursor: pointer; transition: opacity 0.15s ease; }
+    .legend-item.dim { opacity: 0.35; }
+
+    .ann-actor { background: rgba(37, 99, 235, 0.15); border-bottom: 2px solid #2563eb; }
+    .ann-obligation { background: rgba(5, 150, 105, 0.16); border-bottom: 2px solid #059669; }
+    .ann-condition { background: rgba(217, 119, 6, 0.16); border-bottom: 2px solid #d97706; }
+    .ann-timeframe { background: rgba(220, 38, 38, 0.15); border-bottom: 2px solid #dc2626; }
+    .ann-reference { background: rgba(13, 148, 136, 0.16); border-bottom: 2px solid #0d9488; }
+    .ann-sanction { background: rgba(236, 72, 153, 0.16); border-bottom: 2px solid #db2777; }
+
+    .ann-mark { padding: 1px 4px; border-radius: 4px; font-weight: 500; line-height: 1.85; color: var(--text-primary); }
+    .ann-mark.dim { opacity: 0.25; }
+    .ann-tag { font-size: 9.5px; font-weight: 700; text-transform: uppercase; margin-left: 4px; padding: 1px 4px; border-radius: 4px; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-secondary); vertical-align: middle; }
+
+    .law-doc-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 18px 22px; line-height: 1.85; font-size: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 12px; }
+    .block-card, .rule-card, .param-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow-xs); }
+    .block-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .id-badge { font-family: var(--font-mono); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
+    .type-badge { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: var(--radius-full); background: var(--purple-soft); color: var(--purple); border: 1px solid var(--purple-border); }
+    .block-quote { font-size: 13px; line-height: 1.55; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--bg-surface); border-left: 3px solid var(--accent); }
+    .block-meta-row { display: flex; flex-wrap: wrap; gap: 8px; font-size: 11.5px; color: var(--text-muted); }
+
+    .rules-stack { display: flex; flex-direction: column; gap: 12px; }
+    .rule-code { background: var(--bg-code); color: #e2e8f0; font-family: var(--font-mono); font-size: 12px; line-height: 1.65; padding: 12px 14px; border-radius: var(--radius-sm); white-space: pre-wrap; margin: 0; }
+    .kw-if { color: #60a5fa; font-weight: 700; }
+    .kw-then { color: #34d399; font-weight: 700; }
+    .kw-and { color: #fbbf24; font-weight: 700; }
+
+    .param-val-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--radius-sm); background: var(--success-soft); border: 1px solid var(--success-border); color: var(--success); font-family: var(--font-mono); font-size: 14px; font-weight: 700; width: fit-content; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-card); }
+    table.syntax-table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
+    table.syntax-table th { background: var(--bg-surface); color: var(--text-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; padding: 10px 12px; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+    table.syntax-table td { padding: 8px 10px; border-bottom: 1px solid var(--border-color); vertical-align: top; }
+    table.syntax-table tr:last-child td { border-bottom: none; }
+    .cell-edit { min-height: 22px; padding: 4px 6px; border-radius: 6px; outline: none; border: 1px solid transparent; line-height: 1.45; white-space: pre-wrap; }
+    .cell-edit:hover { border-color: var(--border-color); }
+    .cell-edit:focus { border-color: var(--accent); background: var(--bg-input); }
+    .cell-mono { font-family: var(--font-mono); font-size: 11.5px; }
+
+    .code-pre { background: var(--bg-code); color: var(--text-code); font-family: var(--font-mono); font-size: 12px; padding: 14px 16px; border-radius: var(--radius-md); overflow-x: auto; line-height: 1.55; white-space: pre-wrap; margin: 0; }
+
+    .followup-bar-wrap { flex-shrink: 0; padding: 10px 20px 14px; border-top: 1px solid var(--border-color); background: var(--bg-canvas); }
+    .followup-form { max-width: 1120px; margin: 0 auto; display: flex; align-items: center; gap: 8px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-full); padding: 6px 8px 6px 16px; }
+    .followup-form:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .followup-input { flex: 1; border: none; background: transparent; font-size: 13.5px; outline: none; padding: 6px 0; }
+    .followup-send { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+    /* =====================================================================
+       PROFILE & HUGGING FACE PAGE
+       ===================================================================== */
+    .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 780px) { .profile-grid { grid-template-columns: 1fr; } }
+
+    .color-swatch-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .color-swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; transition: transform 0.15s ease; }
+    .color-swatch.active { border-color: var(--text-primary); transform: scale(1.12); }
+
+    .filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .filter-chip { padding: 5px 11px; border-radius: var(--radius-full); font-size: 11.5px; font-weight: 600; background: var(--bg-surface); border: 1px solid var(--border-color); color: var(--text-secondary); }
+    .filter-chip.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+
+    .hf-model-card {
+      border: 1px solid var(--border-color); background: var(--bg-surface);
+      border-radius: var(--radius-md); padding: 12px 14px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .hf-model-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .hf-repo-id { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--text-primary); }
+    .hf-desc { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+
+    .modal-overlay { display: none; position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, 0.5); align-items: center; justify-content: center; padding: 16px; }
+    .modal-overlay.open { display: flex; }
+    .modal-card { width: 100%; max-width: 480px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 20px; display: flex; flex-direction: column; gap: 14px; max-height: 90vh; overflow-y: auto; }
+
+    .toast { position: fixed; bottom: 20px; right: 20px; z-index: 120; background: #0f172a; color: #f8fafc; padding: 10px 14px; border-radius: var(--radius-md); font-size: 12.5px; font-weight: 500; box-shadow: var(--shadow-lg); display: none; align-items: center; gap: 12px; }
+    [data-theme="dark"] .toast { background: #f4f4f5; color: #18181b; }
+    .toast.open { display: flex; }
+    .toast-undo { color: #60a5fa; font-weight: 700; text-decoration: underline; }
+    .hidden { display: none !important; }
+    code.inline-code { font-family: var(--font-mono); font-size: 11px; background: var(--bg-surface-hover); padding: 2px 5px; border-radius: 5px; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-backdrop" class="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
+
+    <!-- ===================================================================
+         LEFT SIDEBAR: Big Brother + Profile Avatar + Chat History Folders
+         =================================================================== -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand-row">
+          <div class="brand-left">
+            <button id="sidebar-avatar-btn" class="avatar-btn" onclick="openProfilePage()" title="Profile & Hugging Face">
+              <span id="sidebar-avatar-initials">BB</span>
+              <span id="sidebar-hf-dot" class="avatar-status-dot"></span>
+            </button>
+            <div style="min-width:0;">
+              <div class="brand-title-wrap">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent); flex-shrink:0;">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <span class="brand-title">Big Brother</span>
+              </div>
+              <div class="brand-sub">Legal Syntax Workbench</div>
+            </div>
+          </div>
+          <button class="icon-btn" onclick="toggleSidebar(false)" title="Collapse Sidebar" aria-label="Collapse Sidebar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+          </button>
+        </div>
+
+        <button class="new-chat-btn" onclick="startNewChat()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          <span>New Run</span>
+        </button>
+      </div>
+
+      <div class="history-section">
+        <div class="history-header">
+          <span class="history-title">Chat History</span>
+          <button class="new-folder-btn" onclick="createNewFolder()" title="Create new folder (map)">+ New Folder</button>
+        </div>
+
+        <div class="search-wrap">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input id="history-search" class="search-input" type="text" placeholder="Search chats..." oninput="renderSidebar()" />
+        </div>
+
+        <div id="history-tree" class="history-list"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="footer-profile-btn" onclick="openProfilePage()">
+          <span class="row-flex" style="gap:6px;">
+            <span>🤗</span>
+            <span id="sidebar-hf-label">Profile &amp; Hugging Face</span>
+          </span>
+          <span id="sidebar-hf-badge" class="status-pill" style="padding:1px 7px; font-size:10px;">Link</span>
+        </button>
+        <div class="footer-bottom-row">
+          <button class="theme-btn" onclick="toggleTheme()">
+            <span id="theme-icon"></span>
+            <span id="theme-label">Dark Mode</span>
+          </button>
+          <button class="icon-btn" onclick="toggleSidebar(false)" title="Collapse Sidebar" aria-label="Collapse Sidebar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+          </button>
+          <button class="icon-btn" onclick="openSettingsModal()" title="Settings" aria-label="Settings">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ===================================================================
+         MAIN WORKSPACE
+         =================================================================== -->
+    <div class="main-area">
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <button class="icon-btn" onclick="toggleSidebar()" title="Toggle Sidebar" aria-label="Toggle Sidebar">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+          </button>
+
+          <nav id="top-stepper" class="stepper" aria-label="Workflow Phases">
+            <button id="step-nav-1" class="step-pill active" onclick="goToPhase(1)"><span class="step-num">1</span><span>Input</span></button>
+            <span class="stepper-dash"></span>
+            <button id="step-nav-2" class="step-pill" disabled><span class="step-num">2</span><span>Loading</span></button>
+            <span class="stepper-dash"></span>
+            <button id="step-nav-3" class="step-pill" onclick="goToPhase(3)" disabled><span class="step-num">3</span><span>Output</span></button>
+          </nav>
+
+          <div id="top-profile-crumb" class="hidden row-flex">
+            <span class="chip accent">Profile &amp; Hugging Face</span>
+          </div>
+        </div>
+
+        <button id="top-hf-btn" class="hf-top-pill" onclick="openProfilePage()">
+          <span>🤗</span>
+          <span id="top-hf-text">Link Hugging Face</span>
+        </button>
+      </header>
+
+      <!-- =================================================================
+           PAGE 1: 1. INPUT
+           ================================================================= -->
+      <main id="page-1" class="page-view active">
+        <div class="page-container">
+          <div class="phase-header-row">
+            <span class="phase-circle">1</span>
+            <h1 class="phase-title">Input</h1>
+          </div>
+          <p class="page-sub">Big Brother — 4-Step Legal Analysis &amp; Text-to-Syntax Workbench (100% standalone, works offline via <code class="inline-code">file://</code>).</p>
+
+          <div class="card">
+            <!-- 1. Select LLM (Simplified: Offline Engine & Hugging Face ONLY) -->
+            <div class="field-group">
+              <div class="field-header">
+                <span class="field-label">Select LLM</span>
+                <button type="button" class="link-btn" onclick="openProfilePage()">+ Import models from Hugging Face</button>
+              </div>
+
+              <div class="segmented-2" role="tablist">
+                <button type="button" id="eng-btn-offline" class="seg-btn active" onclick="setEngine('offline')">Offline Engine</button>
+                <button type="button" id="eng-btn-huggingface" class="seg-btn" onclick="setEngine('huggingface')">🤗 Hugging Face</button>
+              </div>
+
+              <!-- Offline Panel -->
+              <div id="eng-panel-offline" class="banner success" style="margin-top:2px;">
+                <div><strong>Offline Engine (Rule-Based Parser):</strong> Uses deterministic legal pattern &amp; regex parsing (no neural network or API key). Runs 100% locally offline via <code class="inline-code">file://</code> on Dutch and English law texts.</div>
+              </div>
+
+              <!-- Hugging Face Panel -->
+              <div id="eng-panel-huggingface" class="hidden" style="display:flex; flex-direction:column; gap:8px; margin-top:2px;">
+                <div class="row-flex">
+                  <select id="hf-model-select" class="select-control" style="flex:1;"></select>
+                  <span id="hf-input-status-badge" class="status-pill"><span class="status-dot"></span><span>Not Linked</span></span>
+                </div>
+                <div id="hf-engine-note" style="font-size:11.5px; color:var(--text-muted); line-height:1.45;"></div>
+              </div>
+            </div>
+
+            <!-- 2. Select Step (EXACT 4 NAMES) -->
+            <div class="field-group">
+              <span class="field-label">Select Step</span>
+              <div class="legal-steps-grid" role="radiogroup">
+                <button type="button" id="lstep-card-1" class="legal-step-card active" onclick="selectLegalStep(1)">
+                  <div class="legal-step-top">
+                    <span class="legal-step-badge">1</span>
+                    <span class="legal-step-title">Step 1: Annotate text</span>
+                  </div>
+                  <div class="legal-step-desc">Tag legal actors, actions, obligations, conditions, timeframes, exceptions, and article references.</div>
+                </button>
+
+                <button type="button" id="lstep-card-2" class="legal-step-card" onclick="selectLegalStep(2)">
+                  <div class="legal-step-top">
+                    <span class="legal-step-badge">2</span>
+                    <span class="legal-step-title">Step 2: Create text blocks</span>
+                  </div>
+                  <div class="legal-step-desc">Segment annotated law into modular legal text blocks (BLK-01+) with actors and dependencies.</div>
+                </button>
+
+                <button type="button" id="lstep-card-3" class="legal-step-card" onclick="selectLegalStep(3)">
+                  <div class="legal-step-top">
+                    <span class="legal-step-badge">3</span>
+                    <span class="legal-step-title">Step 3: Create rules</span>
+                  </div>
+                  <div class="legal-step-desc">Transform text blocks into formal IF / AND / THEN executable legal syntax rules (RULE-01+).</div>
+                </button>
+
+                <button type="button" id="lstep-card-4" class="legal-step-card" onclick="selectLegalStep(4)">
+                  <div class="legal-step-top">
+                    <span class="legal-step-badge">4</span>
+                    <span class="legal-step-title">Step 4: Define parameter values</span>
+                  </div>
+                  <div class="legal-step-desc">Extract typed parameters (PARAM-01+) with operators, statutory values, units, and linked rules.</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- 3. Upload Data ↑ -->
+            <div class="field-group">
+              <div class="field-header">
+                <span class="field-label">Upload Data ↑</span>
+                <button type="button" class="link-btn" onclick="togglePasteBox()">Or paste law text directly</button>
+              </div>
+
+              <div class="row-flex">
+                <button type="button" class="demo-chip-btn" onclick="loadDemoLaw('NL')">🇳🇱 Load Awb Sample (NL)</button>
+                <button type="button" class="demo-chip-btn" onclick="loadDemoLaw('EN')">🇬🇧 Load Awb Sample (EN)</button>
+              </div>
+
+              <div id="dropzone" class="dropzone" onclick="document.getElementById('file-input').click()">
+                <input id="file-input" type="file" multiple accept=".txt,.md,.csv,.json,.xml,.html,.docx,.xlsx" class="hidden" />
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:var(--accent);">
+                  <line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline>
+                </svg>
+                <div style="font-size:13px; font-weight:600;">Click to upload files or drag &amp; drop here</div>
+                <div style="font-size:11.5px; color:var(--text-muted);">.txt, .md, .csv, .json, .xml, .html, .docx &amp; .xlsx (100% local via FileReader)</div>
+              </div>
+
+              <div id="uploaded-files-list" class="file-list"></div>
+
+              <div id="paste-box-wrap" class="hidden">
+                <textarea id="pasted-text-input" class="textarea-control" rows="5" style="font-family:var(--font-mono); font-size:12px;" placeholder="Paste Dutch or English legal articles here..."></textarea>
+              </div>
+            </div>
+
+            <!-- Optional Custom Prompt -->
+            <div class="field-group">
+              <label for="custom-prompt-input" class="field-label">Custom Prompt / Additional Instructions (Optional)</label>
+              <textarea id="custom-prompt-input" class="textarea-control" rows="2" placeholder="e.g., Focus on statutory deadlines, extract penalty amounts in EUR, use ISO-8601 durations..."></textarea>
+            </div>
+
+            <!-- 4. Run -->
+            <button type="button" class="btn btn-primary btn-run" onclick="runWorkflow()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg>
+              <span>Run</span>
+            </button>
+          </div>
+        </div>
+      </main>
+
+      <!-- =================================================================
+           PAGE 2: 2. LOADING
+           ================================================================= -->
+      <main id="page-2" class="page-view">
+        <div class="loading-center">
+          <div class="phase-header-row" style="justify-content:center;">
+            <span class="phase-circle">2</span>
+            <h1 class="phase-title">Loading</h1>
+          </div>
+
+          <div class="pulse-core-wrap">
+            <div class="pulse-ring"></div>
+            <div class="pulse-core">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </div>
+          </div>
+
+          <h2 id="loading-heading" style="font-size:19px; font-weight:700; margin:0 0 6px;">Running Big Brother...</h2>
+          <div id="loading-chips" class="chips-row"></div>
+          <div class="progress-track"><div id="loading-progress" class="progress-fill"></div></div>
+          <div id="loading-checklist" class="checklist-box"></div>
+          <div id="loading-live-log" class="live-log-box">Initializing...</div>
+
+          <div id="loading-error-box" class="banner danger hidden" style="text-align:left; margin-bottom:14px; flex-direction:column;">
+            <div style="font-weight:700;" id="loading-error-title">Error</div>
+            <div id="loading-error-msg"></div>
+            <div class="row-flex" style="margin-top:6px;">
+              <button type="button" class="btn btn-success" onclick="fallbackToOfflineAndRun()">Fallback to Offline Engine</button>
+              <button type="button" class="btn btn-secondary" onclick="cancelRun()">Back to Input</button>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-secondary" onclick="cancelRun()">Cancel</button>
+        </div>
+      </main>
+
+      <!-- =================================================================
+           PAGE 3: 3. OUTPUT
+           ================================================================= -->
+      <main id="page-3" class="page-view" style="overflow:hidden;">
+        <div class="output-scroll">
+          <div class="page-container wide" style="padding-bottom:24px;">
+            <div class="output-header">
+              <div class="row-flex" style="gap:10px;">
+                <span class="phase-circle">3</span>
+                <input id="output-chat-title" class="output-title-input" type="text" onchange="renameActiveChatFromOutput(this.value)" title="Click to rename chat" />
+              </div>
+              <div id="output-meta-chips" class="row-flex" style="gap:6px;"></div>
+            </div>
+
+            <div class="toolbar">
+              <button type="button" class="btn btn-success" onclick="downloadCSV()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                <span>Download .csv</span>
+              </button>
+              <button type="button" id="next-step-btn" class="btn btn-primary" onclick="runNextLegalStep()">Next Step →</button>
+              <button type="button" id="compare-lang-btn" class="btn btn-secondary hidden" onclick="toggleCompareLanguage()">Compare NL / EN</button>
+              <button type="button" class="btn btn-secondary" onclick="regenerateCurrentRun()">Regenerate</button>
+              <button type="button" class="btn btn-secondary" onclick="downloadMarkdown()">Download .md</button>
+              <button type="button" class="btn btn-secondary" onclick="copyCurrentOutput()">Copy</button>
+              <button type="button" class="btn btn-secondary" style="margin-left:auto;" onclick="goToPhase(1)">New Input</button>
+            </div>
+
+            <div class="tabs-bar">
+              <button type="button" id="out-tab-step" class="tab-btn active" onclick="setOutputTab('step')">Visual Step View</button>
+              <button type="button" id="out-tab-table" class="tab-btn" onclick="setOutputTab('table')">Editable Table</button>
+              <button type="button" id="out-tab-csv" class="tab-btn" onclick="setOutputTab('csv')">CSV Preview</button>
+            </div>
+
+            <div id="out-panel-step">
+              <div class="banner info" style="margin-bottom:14px;"><div id="output-summary-text" style="font-weight:500;"></div></div>
+              <div id="step-visual-container"></div>
+            </div>
+
+            <div id="out-panel-table" class="hidden">
+              <div class="field-header" style="margin-bottom:10px;">
+                <span style="font-size:12px; color:var(--text-muted);">Click any cell to edit inline. Changes sync immediately to Visual Step View and Download .csv.</span>
+                <button type="button" class="btn btn-secondary" style="padding:5px 10px; font-size:11.5px;" onclick="addTableRow()">+ Add Row</button>
+              </div>
+              <div class="table-wrap">
+                <table class="syntax-table">
+                  <thead id="editable-table-head"></thead>
+                  <tbody id="editable-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="out-panel-csv" class="hidden">
+              <div class="field-header" style="margin-bottom:8px;">
+                <div class="row-flex" style="gap:8px;">
+                  <span style="font-size:12px; color:var(--text-muted);">RFC-4180 CSV Preview</span>
+                  <span id="csv-stats-badge" class="chip">0 rows · 0 cols</span>
+                </div>
+                <button type="button" class="btn btn-secondary" style="padding:5px 10px; font-size:11.5px;" onclick="copyCSV()">Copy CSV</button>
+              </div>
+              <pre id="csv-preview-pre" class="code-pre"></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="followup-bar-wrap">
+          <form class="followup-form" onsubmit="handleFollowup(event)">
+            <input id="followup-input" class="followup-input" type="text" placeholder="Refine output (e.g., 'Add parameter digital_portal = true', 'Note exception for urgent cases')..." autocomplete="off" />
+            <button type="submit" class="followup-send" title="Send" aria-label="Send">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+            </button>
+          </form>
+        </div>
+      </main>
+
+      <!-- =================================================================
+           PAGE 4: PROFILE & HUGGING FACE ACCOUNT LINKING + MODEL IMPORTER
+           ================================================================= -->
+      <main id="page-profile" class="page-view">
+        <div class="page-container wide">
+          <div class="field-header" style="margin-bottom:16px;">
+            <div>
+              <button type="button" class="btn btn-secondary" style="margin-bottom:10px; padding:6px 12px;" onclick="closeProfilePage()">← Back to Workspace</button>
+              <h1 style="font-size:24px; font-weight:800; margin:0; letter-spacing:-0.02em;">Profile &amp; Hugging Face Hub</h1>
+              <p class="page-sub" style="margin:4px 0 0;">Manage your Big Brother profile, link your Hugging Face account, and import open-source LLMs.</p>
+            </div>
+          </div>
+
+          <div class="profile-grid" style="margin-bottom:18px;">
+            <!-- Section A: User Profile Card -->
+            <div class="card">
+              <div class="field-header">
+                <strong style="font-size:15px;">User Profile</strong>
+                <span class="chip">Stored Locally</span>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="prof-name">Display Name</label>
+                <input id="prof-name" class="input-control" type="text" oninput="updateProfileField('name', this.value)" />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="prof-role">Role / Organization</label>
+                <input id="prof-role" class="input-control" type="text" oninput="updateProfileField('role', this.value)" />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="prof-email">Email</label>
+                <input id="prof-email" class="input-control" type="email" oninput="updateProfileField('email', this.value)" />
+              </div>
+
+              <div class="field-group">
+                <span class="field-label">Avatar Color</span>
+                <div id="avatar-color-swatches" class="color-swatch-row"></div>
+              </div>
+            </div>
+
+            <!-- Section B: Link Hugging Face Account -->
+            <div class="card">
+              <div class="field-header">
+                <div class="row-flex" style="gap:8px;">
+                  <span style="font-size:20px;">🤗</span>
+                  <strong style="font-size:15px;">Hugging Face Account</strong>
+                </div>
+                <span id="hf-status-pill" class="status-pill"><span class="status-dot"></span><span>Not Linked</span></span>
+              </div>
+
+              <div id="hf-connected-box" class="banner success hidden" style="flex-direction:column; gap:6px;">
+                <div class="row-flex" style="justify-content:space-between; width:100%;">
+                  <div>
+                    <strong id="hf-connected-user">@username</strong>
+                    <div id="hf-connected-meta" style="font-size:11.5px; color:var(--text-secondary);"></div>
+                  </div>
+                  <button type="button" class="btn btn-danger-outline" style="padding:5px 10px; font-size:11.5px;" onclick="disconnectHuggingFace()">Disconnect</button>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="hf-token-input">Hugging Face Access Token (<code class="inline-code">hf_...</code>)</label>
+                <div class="row-flex">
+                  <input id="hf-token-input" class="input-control" style="flex:1; font-family:var(--font-mono); font-size:12px;" type="password" placeholder="hf_xxxxxxxxxxxxxxxxxxxxxxxx" />
+                  <button type="button" class="btn btn-secondary" onclick="toggleHfTokenVisibility()" title="Show/Hide Token">👁</button>
+                </div>
+              </div>
+
+              <div class="banner info" style="font-size:11.5px;">
+                <div>Create a <strong>Fine-grained</strong> token at <code class="inline-code">hf.co/settings/tokens</code> and enable the <strong>Make calls to Inference Providers</strong> permission. Requests route through <code class="inline-code">https://router.huggingface.co/v1/chat/completions</code>.</div>
+              </div>
+
+              <div class="row-flex">
+                <button type="button" class="btn btn-primary" onclick="connectHuggingFace()">Link Account</button>
+                <button type="button" class="btn btn-secondary" onclick="connectDemoHuggingFace()">Connect Demo HF Account</button>
+              </div>
+
+              <div style="font-size:11.5px; color:var(--text-muted); line-height:1.45;">
+                <strong>Privacy:</strong> Your token is verified via <code class="inline-code">huggingface.co/api/whoami-v2</code> (with offline fallback) and stored strictly in your browser's <code class="inline-code">localStorage</code>.
+              </div>
+            </div>
+          </div>
+
+          <!-- Section D: Your Imported Hugging Face Models -->
+          <div class="card" style="margin-bottom:18px;">
+            <div class="field-header">
+              <strong style="font-size:15px;">Your Imported Models (<span id="imported-count">0</span>)</strong>
+              <span style="font-size:12px; color:var(--text-muted);">Available immediately in Page 1 → Select LLM → 🤗 Hugging Face</span>
+            </div>
+            <div id="imported-models-list" class="cards-grid"></div>
+          </div>
+
+          <!-- Section C: Search & Import from Hugging Face Hub -->
+          <div class="card">
+            <div class="field-header">
+              <strong style="font-size:15px;">Open-Source Model Import Hub</strong>
+              <span style="font-size:12px; color:var(--text-muted);">Live Hub API search + curated open-source legal &amp; flagship catalog</span>
+            </div>
+
+            <!-- Direct Import by Repo ID or URL -->
+            <div class="row-flex" style="padding:12px; border-radius:var(--radius-md); background:var(--bg-surface); border:1px solid var(--border-color);">
+              <input id="hf-direct-repo" class="input-control" style="flex:1; min-width:220px; font-family:var(--font-mono); font-size:12.5px;" placeholder="Direct import: org/model-name or https://huggingface.co/org/model-name" />
+              <button type="button" class="btn btn-primary" onclick="directImportHfModel()">Import Model</button>
+            </div>
+
+            <!-- Search + Filter Chips -->
+            <div class="row-flex">
+              <input id="hf-search-input" class="input-control" style="flex:1; min-width:200px;" placeholder="Search Hugging Face Hub (e.g. Qwen, SaulLM, GEITje, Llama)..." onkeydown="if(event.key==='Enter') searchHuggingFaceHub()" />
+              <button type="button" class="btn btn-secondary" onclick="searchHuggingFaceHub()">Search Hub</button>
+            </div>
+
+            <div id="hf-filter-chips" class="filter-chips"></div>
+            <div id="hf-catalog-list" class="cards-grid"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Move Chat Context Menu -->
+  <div id="move-menu" class="move-menu"></div>
+
+  <!-- Settings Modal (Simplified: Offline Engine, HF Router & CSV Export) -->
+  <div id="settings-modal" class="modal-overlay" onclick="if(event.target===this) closeSettingsModal()">
+    <div class="modal-card">
+      <div class="field-header">
+        <h3 style="margin:0; font-size:16px; font-weight:700;">Big Brother Settings</h3>
+        <button class="icon-btn" onclick="closeSettingsModal()">✕</button>
+      </div>
+
+      <div class="banner success" style="flex-direction:column; gap:4px;">
+        <strong>Offline Engine (Built-In)</strong>
+        <span>Deterministic rule-based &amp; regex legal parser for Dutch &amp; English statutes. Works 100% offline via <code class="inline-code">file://</code> with zero API dependencies.</span>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="settings-hf-router">Hugging Face Inference Providers Router</label>
+        <input id="settings-hf-router" class="input-control" style="font-family:var(--font-mono); font-size:12px;" value="https://router.huggingface.co/v1/chat/completions" />
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="settings-csv-delim">CSV Export Delimiter</label>
+        <select id="settings-csv-delim" class="select-control">
+          <option value=",">Comma ( , ) — Standard RFC-4180</option>
+          <option value=";">Semicolon ( ; ) — European Excel / NL locale</option>
+        </select>
+      </div>
+
+      <label class="row-flex" style="font-size:12.5px; cursor:pointer;">
+        <input id="settings-csv-bom" type="checkbox" checked />
+        <span>Include UTF-8 BOM (recommended so Excel/SPSS/R display € and accents properly)</span>
+      </label>
+
+      <div class="row-flex" style="justify-content:space-between; padding-top:8px; border-top:1px solid var(--border-color);">
+        <button type="button" class="btn btn-secondary" onclick="resetDemoWorkspace()">Reset Demo Data</button>
+        <div class="row-flex">
+          <button type="button" class="btn btn-secondary" onclick="closeSettingsModal()">Cancel</button>
+          <button type="button" class="btn btn-primary" onclick="saveSettings()">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast">
+    <span id="toast-msg"></span>
+    <button id="toast-undo-btn" class="toast-undo hidden" onclick="undoLastDelete()">Undo</button>
+  </div>
+
+  <script>
+    /* =====================================================================
+       1. SAFE STORAGE
+       ===================================================================== */
+    const safeStorage = (() => {
+      const mem = {};
+      return {
+        get(k) { try { return window.localStorage.getItem(k); } catch (e) { return mem[k] ?? null; } },
+        set(k, v) { mem[k] = v; try { window.localStorage.setItem(k, v); } catch (e) {} }
+      };
+    })();
+
+    /* =====================================================================
+       2. EXACT 4-STEP METADATA
+       ===================================================================== */
+    const STEP_META = {
+      1: {
+        num: 1,
+        name: "Step 1: Annotate text",
+        slug: "step1-annotate-text",
+        columns: ["Annotation_ID", "Article", "Source_Span", "Category", "Normalized_Concept", "Notes"],
+        checklist: ["Reading legal source text", "Detecting actors, obligations & timeframes", "Mapping exceptions & statutory references", "Building annotated view & CSV"]
+      },
+      2: {
+        num: 2,
+        name: "Step 2: Create text blocks",
+        slug: "step2-create-text-blocks",
+        columns: ["Block_ID", "Article", "Category", "Actor", "Text_Block", "Depends_On"],
+        checklist: ["Reading annotated legal text", "Segmenting clauses into modular text blocks", "Assigning actors & categories", "Linking dependencies & CSV"]
+      },
+      3: {
+        num: 3,
+        name: "Step 3: Create rules",
+        slug: "step3-create-rules",
+        columns: ["Rule_ID", "Source_Block_ID", "Rule_Name", "Rule_Type", "Condition_IF", "Action_THEN", "Formal_Syntax", "Article_Ref"],
+        checklist: ["Linking source text blocks", "Formalizing IF / AND / THEN conditions", "Generating executable legal syntax", "Validating rule matrix & CSV"]
+      },
+      4: {
+        num: 4,
+        name: "Step 4: Define parameter values",
+        slug: "step4-define-parameter-values",
+        columns: ["Param_ID", "Rule_ID", "Parameter_Key", "Data_Type", "Operator", "Value", "Unit", "Legal_Source"],
+        checklist: ["Scanning formal legal rules", "Extracting typed parameters", "Resolving statutory values & units", "Exporting parameter matrix & CSV"]
+      }
+    };
+
+    /* =====================================================================
+       3. CURATED HUGGING FACE OPEN-SOURCE CATALOG
+       ===================================================================== */
+    const HF_CURATED_CATALOG = [
+      { repoId: "Qwen/Qwen2.5-72B-Instruct", tags: ["Flagship", "Multilingual"], params: "72B", license: "Qwen", desc: "High-precision multilingual flagship model ideal for structured JSON, rules, and legal tables." },
+      { repoId: "meta-llama/Llama-3.3-70B-Instruct", tags: ["Flagship", "Multilingual"], params: "70B", license: "Llama-3.3", desc: "Strong general reasoning and multilingual instruction following for complex statutes." },
+      { repoId: "deepseek-ai/DeepSeek-R1", tags: ["Flagship", "Reasoning"], params: "671B MoE", license: "MIT", desc: "Deep step-by-step logical reasoning model for translating legal clauses into formal syntax." },
+      { repoId: "SaulLM/SaulLM-7B-Instruct", tags: ["Dutch / EU Legal"], params: "7B", license: "MIT", desc: "Dedicated open-source Legal LLM trained on European and international legislation." },
+      { repoId: "BramVanroy/GEITje-7B-ultra", tags: ["Dutch / EU Legal"], params: "7B", license: "Apache-2.0", desc: "Open Dutch instruction-tuned LLM tailored for Algemene wet bestuursrecht (Awb) and Dutch texts." },
+      { repoId: "mistralai/Mistral-Small-24B-Instruct-2501", tags: ["Multilingual", "Reasoning"], params: "24B", license: "Apache-2.0", desc: "Fast European open-weights model well-suited for legal clause segmentation and rule syntax." }
+    ];
+
+    /* =====================================================================
+       4. BILINGUAL DEMO LAW (Awb Art. 4:13, 4:14, 4:17 & 6:7 — NL & EN)
+       ===================================================================== */
+    const DEMO_LAW_NL = `Algemene wet bestuursrecht (Awb) — Beslistermijn, Dwangsom & Bezwaar
+Artikel 4:13, lid 1 & 2: Een beschikking dient te worden gegeven binnen de bij wettelijk voorschrift bepaalde termijn of, bij het ontbreken van zulk een termijn, binnen een redelijke termijn na ontvangst van de aanvraag. De redelijke termijn is in ieder geval verstreken wanneer het bestuursorgaan binnen acht weken na ontvangst van de aanvraag geen beschikking heeft gegeven.
+Artikel 4:14, lid 3: Indien een beschikking niet binnen acht weken kan worden gegeven, deelt het bestuursorgaan dit aan de aanvrager mede en noemt het daarbij een zo kort mogelijke termijn waarbinnen de beschikking wel tegemoet kan worden gezien.
+Artikel 4:17, lid 1, 2 & 3: Indien een beschikking op aanvraag niet tijdig wordt gegeven, verbeurt het bestuursorgaan aan de aanvrager een dwangsom voor elke dag dat het in gebreke is, doch voor ten hoogste 42 dagen. De dwangsom bedraagt ten hoogste € 1.442 in totaal. De eerste dag waarover de dwangsom verschuldigd is, is de dag waarop twee weken zijn verstreken na de dag waarop de termijn voor het geven van de beschikking is verstreken en het bestuursorgaan van de aanvrager een schriftelijke ingebrekestelling heeft ontvangen.
+Artikel 6:7: De termijn voor het indienen van een bezwaar- of beroepschrift bedraagt zes weken.`;
+
+    const DEMO_LAW_EN = `General Administrative Law Act (Awb) — Decision Period, Penalty & Objection
+Article 4:13, paragraphs 1 & 2: An administrative decision shall be given within the period prescribed by statutory regulation or, in the absence of such a period, within a reasonable period after receipt of the application. The reasonable period has in any case expired if the administrative authority has not given a decision within eight weeks after receipt of the application.
+Article 4:14, paragraph 3: If a decision cannot be given within eight weeks, the administrative authority shall notify the applicant thereof and state the shortest possible period within which the decision may be expected.
+Article 4:17, paragraphs 1, 2 & 3: If a decision on an application is not given in time, the administrative authority forfeits a penalty to the applicant for each day it is in default, for a maximum of 42 days. The penalty amounts to a maximum of € 1,442 in total. The first day for which the penalty is due is the day on which two weeks have elapsed after the day on which the decision period expired and the administrative authority received a written notice of default from the applicant.
+Article 6:7: The period for submitting a notice of objection or appeal is six weeks.`;
+
+    const DEMO_DATA = {
+      NL: {
+        1: {
+          summary: "11 juridische annotaties geïdentificeerd in Awb Art. 4:13, 4:14, 4:17 & 6:7 (beslistermijn, verdaging, dwangsom en bezwaar).",
+          rows: [
+            { Annotation_ID: "ANN-01", Article: "Artikel 4:13", Source_Span: "het bestuursorgaan", Category: "Actor", Normalized_Concept: "administrative_authority", Notes: "Beslissingsbevoegd orgaan" },
+            { Annotation_ID: "ANN-02", Article: "Artikel 4:13", Source_Span: "dient te worden gegeven", Category: "Obligation", Normalized_Concept: "must_issue_decision", Notes: "Wettelijke beslisplicht" },
+            { Annotation_ID: "ANN-03", Article: "Artikel 4:13", Source_Span: "acht weken", Category: "Deadline/Value", Normalized_Concept: "decision_term_default = 8 weeks", Notes: "Standaard redelijke beslistermijn" },
+            { Annotation_ID: "ANN-04", Article: "Artikel 4:14", Source_Span: "Indien een beschikking niet binnen acht weken kan worden gegeven", Category: "Condition", Normalized_Concept: "cannot_decide_within_8_weeks == TRUE", Notes: "Voorwaarde voor verdagingsbericht" },
+            { Annotation_ID: "ANN-05", Article: "Artikel 4:14", Source_Span: "deelt het bestuursorgaan dit aan de aanvrager mede", Category: "Obligation", Normalized_Concept: "notify_applicant_extension", Notes: "Meldingsplicht bij uitstel" },
+            { Annotation_ID: "ANN-06", Article: "Artikel 4:17", Source_Span: "verbeurt het bestuursorgaan aan de aanvrager een dwangsom", Category: "Sanction/Effect", Normalized_Concept: "forfeit_penalty_to_applicant", Notes: "Wettelijke dwangsom bij niet tijdig beslissen" },
+            { Annotation_ID: "ANN-07", Article: "Artikel 4:17", Source_Span: "ten hoogste 42 dagen", Category: "Deadline/Value", Normalized_Concept: "penalty_max_days = 42 days", Notes: "Maximum aantal dwangsomdagen" },
+            { Annotation_ID: "ANN-08", Article: "Artikel 4:17", Source_Span: "ten hoogste € 1.442", Category: "Deadline/Value", Normalized_Concept: "penalty_max_amount = 1442 EUR", Notes: "Wettelijk plafond dwangsom" },
+            { Annotation_ID: "ANN-09", Article: "Artikel 4:17", Source_Span: "twee weken", Category: "Deadline/Value", Normalized_Concept: "notice_of_default_grace = 14 days", Notes: "Wachttijd na ingebrekestelling" },
+            { Annotation_ID: "ANN-10", Article: "Artikel 4:17", Source_Span: "schriftelijke ingebrekestelling", Category: "Condition", Normalized_Concept: "written_notice_of_default == TRUE", Notes: "Vereiste voor aanvang dwangsom" },
+            { Annotation_ID: "ANN-11", Article: "Artikel 6:7", Source_Span: "Artikel 6:7", Category: "Legal Reference", Normalized_Concept: "awb_art_6_7_objection_term", Notes: "Wettelijke bezwaar- en beroepstermijn (zes weken)" }
+          ]
+        },
+        2: {
+          summary: "6 gestructureerde juridische tekstblokken (BLK-01 t/m BLK-06) opgebouwd uit Awb Art. 4:13, 4:14, 4:17 & 6:7.",
+          rows: [
+            { Block_ID: "BLK-01", Article: "Artikel 4:13", Category: "Decision Obligation", Actor: "Bestuursorgaan", Text_Block: "Een beschikking dient te worden gegeven binnen de wettelijke termijn of bij gebreke daarvan binnen een redelijke termijn van uiterlijk acht weken na ontvangst van de aanvraag.", Depends_On: "None" },
+            { Block_ID: "BLK-02", Article: "Artikel 4:14", Category: "Extension Duty", Actor: "Bestuursorgaan", Text_Block: "Indien een beschikking niet binnen acht weken kan worden gegeven, deelt het bestuursorgaan dit aan de aanvrager mede met een zo kort mogelijke nieuwe termijn.", Depends_On: "BLK-01" },
+            { Block_ID: "BLK-03", Article: "Artikel 4:17, lid 3", Category: "Default Trigger", Actor: "Aanvrager", Text_Block: "De dwangsom gaat pas lopen twee weken na de dag waarop de beslistermijn is verstreken én het bestuursorgaan een schriftelijke ingebrekestelling heeft ontvangen.", Depends_On: "BLK-01" },
+            { Block_ID: "BLK-04", Article: "Artikel 4:17, lid 1", Category: "Penalty Obligation", Actor: "Bestuursorgaan", Text_Block: "Bij niet tijdig beslissen verbeurt het bestuursorgaan een dwangsom voor elke dag dat het in gebreke is, voor ten hoogste 42 dagen.", Depends_On: "BLK-03" },
+            { Block_ID: "BLK-05", Article: "Artikel 4:17, lid 2", Category: "Penalty Cap", Actor: "Bestuursorgaan", Text_Block: "De totale verschuldigde dwangsom bedraagt ten hoogste € 1.442.", Depends_On: "BLK-04" },
+            { Block_ID: "BLK-06", Article: "Artikel 6:7", Category: "Remedy Right", Actor: "Belanghebbende", Text_Block: "De termijn voor het indienen van een bezwaar- of beroepschrift bedraagt zes weken.", Depends_On: "BLK-01" }
+          ]
+        },
+        3: {
+          summary: "6 formele IF/AND/THEN beslisregels (RULE-01 t/m RULE-06) afgeleid uit de Awb tekstblokken.",
+          rows: [
+            { Rule_ID: "RULE-01", Source_Block_ID: "BLK-01", Rule_Name: "Standaard beslistermijn", Rule_Type: "Deadline", Condition_IF: "statutory_term_defined == FALSE", Action_THEN: "decision_deadline = application_receipt_date + 8 WEEKS", Formal_Syntax: "IF statutory_term_defined == FALSE\nTHEN decision_deadline = application_receipt_date + 8 WEEKS", Article_Ref: "Awb art. 4:13" },
+            { Rule_ID: "RULE-02", Source_Block_ID: "BLK-02", Rule_Name: "Meldingsplicht verdaging", Rule_Type: "Obligation", Condition_IF: "decision_possible_within_8_weeks == FALSE", Action_THEN: "send_extension_notice(applicant, shortest_possible_term)", Formal_Syntax: "IF decision_possible_within_8_weeks == FALSE\nTHEN notify_applicant = TRUE\nAND specify_shortest_possible_term = TRUE", Article_Ref: "Awb art. 4:14 lid 3" },
+            { Rule_ID: "RULE-03", Source_Block_ID: "BLK-03", Rule_Name: "Startdatum dwangsom", Rule_Type: "Trigger", Condition_IF: "current_date > decision_deadline AND written_notice_of_default == TRUE", Action_THEN: "penalty_start_date = notice_receipt_date + 14 DAYS", Formal_Syntax: "IF current_date > decision_deadline\n  AND written_notice_of_default == TRUE\nTHEN penalty_start_date = notice_receipt_date + 14 DAYS", Article_Ref: "Awb art. 4:17 lid 3" },
+            { Rule_ID: "RULE-04", Source_Block_ID: "BLK-04", Rule_Name: "Dwangsomdagen berekenen", Rule_Type: "Calculation", Condition_IF: "current_date >= penalty_start_date AND decision_issued == FALSE", Action_THEN: "penalty_days = MIN(days_in_default, 42)", Formal_Syntax: "IF current_date >= penalty_start_date\n  AND decision_issued == FALSE\nTHEN penalty_days = MIN(days_in_default, 42)", Article_Ref: "Awb art. 4:17 lid 1" },
+            { Rule_ID: "RULE-05", Source_Block_ID: "BLK-05", Rule_Name: "Maximum dwangsombedrag", Rule_Type: "Cap", Condition_IF: "penalty_days > 0", Action_THEN: "total_penalty_eur = MIN(computed_penalty, 1442)", Formal_Syntax: "IF penalty_days > 0\nTHEN total_penalty_eur = MIN(computed_penalty, 1442)", Article_Ref: "Awb art. 4:17 lid 2" },
+            { Rule_ID: "RULE-06", Source_Block_ID: "BLK-06", Rule_Name: "Bezwaartermijn", Rule_Type: "Deadline", Condition_IF: "remedy_type IN ('bezwaarschrift', 'beroepschrift')", Action_THEN: "objection_term = 6 WEEKS", Formal_Syntax: "IF remedy_type IN ('bezwaarschrift', 'beroepschrift')\nTHEN objection_term = 6 WEEKS", Article_Ref: "Awb art. 6:7" }
+          ]
+        },
+        4: {
+          summary: "8 getypeerde parameters met operatoren, wettelijke waarden en eenheden uit Awb Art. 4:13, 4:14, 4:17 & 6:7.",
+          rows: [
+            { Param_ID: "PARAM-01", Rule_ID: "RULE-01", Parameter_Key: "decision_term_default", Data_Type: "duration", Operator: "<=", Value: "8", Unit: "weken", Legal_Source: "Awb art. 4:13 lid 2" },
+            { Param_ID: "PARAM-02", Rule_ID: "RULE-02", Parameter_Key: "extension_notice_required", Data_Type: "boolean", Operator: "==", Value: "TRUE", Unit: "flag", Legal_Source: "Awb art. 4:14 lid 3" },
+            { Param_ID: "PARAM-03", Rule_ID: "RULE-03", Parameter_Key: "written_notice_of_default", Data_Type: "boolean", Operator: "==", Value: "TRUE", Unit: "flag", Legal_Source: "Awb art. 4:17 lid 3" },
+            { Param_ID: "PARAM-04", Rule_ID: "RULE-03", Parameter_Key: "notice_of_default_grace", Data_Type: "duration", Operator: "==", Value: "14", Unit: "dagen", Legal_Source: "Awb art. 4:17 lid 3" },
+            { Param_ID: "PARAM-05", Rule_ID: "RULE-04", Parameter_Key: "penalty_max_days", Data_Type: "integer", Operator: "<=", Value: "42", Unit: "dagen", Legal_Source: "Awb art. 4:17 lid 1" },
+            { Param_ID: "PARAM-06", Rule_ID: "RULE-05", Parameter_Key: "penalty_max_amount", Data_Type: "currency", Operator: "<=", Value: "1442", Unit: "EUR", Legal_Source: "Awb art. 4:17 lid 2" },
+            { Param_ID: "PARAM-07", Rule_ID: "RULE-06", Parameter_Key: "remedy_type", Data_Type: "enum", Operator: "IN", Value: "bezwaarschrift, beroepschrift", Unit: "type", Legal_Source: "Awb art. 6:7" },
+            { Param_ID: "PARAM-08", Rule_ID: "RULE-06", Parameter_Key: "objection_term", Data_Type: "duration", Operator: "<=", Value: "6", Unit: "weken", Legal_Source: "Awb art. 6:7" }
+          ]
+        }
+      },
+      EN: {
+        1: {
+          summary: "Identified 11 legal annotations across Awb Articles 4:13, 4:14, 4:17 & 6:7 (decision period, extension, penalty, and objection).",
+          rows: [
+            { Annotation_ID: "ANN-01", Article: "Article 4:13", Source_Span: "the administrative authority", Category: "Actor", Normalized_Concept: "administrative_authority", Notes: "Competent deciding body" },
+            { Annotation_ID: "ANN-02", Article: "Article 4:13", Source_Span: "shall be given", Category: "Obligation", Normalized_Concept: "must_issue_decision", Notes: "Statutory duty to decide" },
+            { Annotation_ID: "ANN-03", Article: "Article 4:13", Source_Span: "eight weeks", Category: "Deadline/Value", Normalized_Concept: "decision_term_default = 8 weeks", Notes: "Default reasonable decision period" },
+            { Annotation_ID: "ANN-04", Article: "Article 4:14", Source_Span: "If a decision cannot be given within eight weeks", Category: "Condition", Normalized_Concept: "cannot_decide_within_8_weeks == TRUE", Notes: "Trigger for extension notification" },
+            { Annotation_ID: "ANN-05", Article: "Article 4:14", Source_Span: "shall notify the applicant thereof", Category: "Obligation", Normalized_Concept: "notify_applicant_extension", Notes: "Mandatory delay notice" },
+            { Annotation_ID: "ANN-06", Article: "Article 4:17", Source_Span: "forfeits a penalty to the applicant", Category: "Sanction/Effect", Normalized_Concept: "forfeit_penalty_to_applicant", Notes: "Statutory late-decision penalty" },
+            { Annotation_ID: "ANN-07", Article: "Article 4:17", Source_Span: "maximum of 42 days", Category: "Deadline/Value", Normalized_Concept: "penalty_max_days = 42 days", Notes: "Maximum payable penalty duration" },
+            { Annotation_ID: "ANN-08", Article: "Article 4:17", Source_Span: "maximum of € 1,442", Category: "Deadline/Value", Normalized_Concept: "penalty_max_amount = 1442 EUR", Notes: "Statutory monetary ceiling" },
+            { Annotation_ID: "ANN-09", Article: "Article 4:17", Source_Span: "two weeks", Category: "Deadline/Value", Normalized_Concept: "notice_of_default_grace = 14 days", Notes: "Grace period after notice of default" },
+            { Annotation_ID: "ANN-10", Article: "Article 4:17", Source_Span: "written notice of default", Category: "Condition", Normalized_Concept: "written_notice_of_default == TRUE", Notes: "Prerequisite for penalty accrual" },
+            { Annotation_ID: "ANN-11", Article: "Article 6:7", Source_Span: "Article 6:7", Category: "Legal Reference", Normalized_Concept: "awb_art_6_7_objection_term", Notes: "Statutory objection/appeal deadline (six weeks)" }
+          ]
+        },
+        2: {
+          summary: "Segmented Awb Articles 4:13, 4:14, 4:17 & 6:7 into 6 modular legal text blocks (BLK-01 through BLK-06).",
+          rows: [
+            { Block_ID: "BLK-01", Article: "Article 4:13", Category: "Decision Obligation", Actor: "Administrative Authority", Text_Block: "An administrative decision shall be given within the statutory period or, in its absence, within a reasonable period of at most eight weeks after receipt of the application.", Depends_On: "None" },
+            { Block_ID: "BLK-02", Article: "Article 4:14", Category: "Extension Duty", Actor: "Administrative Authority", Text_Block: "If a decision cannot be given within eight weeks, the administrative authority shall notify the applicant and state the shortest possible period within which the decision may be expected.", Depends_On: "BLK-01" },
+            { Block_ID: "BLK-03", Article: "Article 4:17(3)", Category: "Default Trigger", Actor: "Applicant", Text_Block: "The penalty starts accruing two weeks after the decision period has expired and the administrative authority has received a written notice of default.", Depends_On: "BLK-01" },
+            { Block_ID: "BLK-04", Article: "Article 4:17(1)", Category: "Penalty Obligation", Actor: "Administrative Authority", Text_Block: "If a decision is not given in time, the administrative authority forfeits a penalty for each day it is in default, for a maximum of 42 days.", Depends_On: "BLK-03" },
+            { Block_ID: "BLK-05", Article: "Article 4:17(2)", Category: "Penalty Cap", Actor: "Administrative Authority", Text_Block: "The total payable penalty amounts to a maximum of € 1,442.", Depends_On: "BLK-04" },
+            { Block_ID: "BLK-06", Article: "Article 6:7", Category: "Remedy Right", Actor: "Interested Party", Text_Block: "The period for submitting a notice of objection or appeal is six weeks.", Depends_On: "BLK-01" }
+          ]
+        },
+        3: {
+          summary: "Translated the 6 Awb text blocks into 6 formal IF/AND/THEN executable syntax rules (RULE-01 through RULE-06).",
+          rows: [
+            { Rule_ID: "RULE-01", Source_Block_ID: "BLK-01", Rule_Name: "Default Decision Period", Rule_Type: "Deadline", Condition_IF: "statutory_term_defined == FALSE", Action_THEN: "decision_deadline = application_receipt_date + 8 WEEKS", Formal_Syntax: "IF statutory_term_defined == FALSE\nTHEN decision_deadline = application_receipt_date + 8 WEEKS", Article_Ref: "Awb Art. 4:13" },
+            { Rule_ID: "RULE-02", Source_Block_ID: "BLK-02", Rule_Name: "Extension Notification Duty", Rule_Type: "Obligation", Condition_IF: "decision_possible_within_8_weeks == FALSE", Action_THEN: "send_extension_notice(applicant, shortest_possible_term)", Formal_Syntax: "IF decision_possible_within_8_weeks == FALSE\nTHEN notify_applicant = TRUE\nAND specify_shortest_possible_term = TRUE", Article_Ref: "Awb Art. 4:14(3)" },
+            { Rule_ID: "RULE-03", Source_Block_ID: "BLK-03", Rule_Name: "Penalty Accrual Start", Rule_Type: "Trigger", Condition_IF: "current_date > decision_deadline AND written_notice_of_default == TRUE", Action_THEN: "penalty_start_date = notice_receipt_date + 14 DAYS", Formal_Syntax: "IF current_date > decision_deadline\n  AND written_notice_of_default == TRUE\nTHEN penalty_start_date = notice_receipt_date + 14 DAYS", Article_Ref: "Awb Art. 4:17(3)" },
+            { Rule_ID: "RULE-04", Source_Block_ID: "BLK-04", Rule_Name: "Calculate Penalty Days", Rule_Type: "Calculation", Condition_IF: "current_date >= penalty_start_date AND decision_issued == FALSE", Action_THEN: "penalty_days = MIN(days_in_default, 42)", Formal_Syntax: "IF current_date >= penalty_start_date\n  AND decision_issued == FALSE\nTHEN penalty_days = MIN(days_in_default, 42)", Article_Ref: "Awb Art. 4:17(1)" },
+            { Rule_ID: "RULE-05", Source_Block_ID: "BLK-05", Rule_Name: "Maximum Penalty Ceiling", Rule_Type: "Cap", Condition_IF: "penalty_days > 0", Action_THEN: "total_penalty_eur = MIN(computed_penalty, 1442)", Formal_Syntax: "IF penalty_days > 0\nTHEN total_penalty_eur = MIN(computed_penalty, 1442)", Article_Ref: "Awb Art. 4:17(2)" },
+            { Rule_ID: "RULE-06", Source_Block_ID: "BLK-06", Rule_Name: "Objection & Appeal Deadline", Rule_Type: "Deadline", Condition_IF: "remedy_type IN ('objection', 'appeal')", Action_THEN: "objection_term = 6 WEEKS", Formal_Syntax: "IF remedy_type IN ('objection', 'appeal')\nTHEN objection_term = 6 WEEKS", Article_Ref: "Awb Art. 6:7" }
+          ]
+        },
+        4: {
+          summary: "Extracted 8 typed parameters with operators, statutory values, and units from Awb Articles 4:13, 4:14, 4:17 & 6:7.",
+          rows: [
+            { Param_ID: "PARAM-01", Rule_ID: "RULE-01", Parameter_Key: "decision_term_default", Data_Type: "duration", Operator: "<=", Value: "8", Unit: "weeks", Legal_Source: "Awb Art. 4:13(2)" },
+            { Param_ID: "PARAM-02", Rule_ID: "RULE-02", Parameter_Key: "extension_notice_required", Data_Type: "boolean", Operator: "==", Value: "TRUE", Unit: "flag", Legal_Source: "Awb Art. 4:14(3)" },
+            { Param_ID: "PARAM-03", Rule_ID: "RULE-03", Parameter_Key: "written_notice_of_default", Data_Type: "boolean", Operator: "==", Value: "TRUE", Unit: "flag", Legal_Source: "Awb Art. 4:17(3)" },
+            { Param_ID: "PARAM-04", Rule_ID: "RULE-03", Parameter_Key: "notice_of_default_grace", Data_Type: "duration", Operator: "==", Value: "14", Unit: "days", Legal_Source: "Awb Art. 4:17(3)" },
+            { Param_ID: "PARAM-05", Rule_ID: "RULE-04", Parameter_Key: "penalty_max_days", Data_Type: "integer", Operator: "<=", Value: "42", Unit: "days", Legal_Source: "Awb Art. 4:17(1)" },
+            { Param_ID: "PARAM-06", Rule_ID: "RULE-05", Parameter_Key: "penalty_max_amount", Data_Type: "currency", Operator: "<=", Value: "1442", Unit: "EUR", Legal_Source: "Awb Art. 4:17(2)" },
+            { Param_ID: "PARAM-07", Rule_ID: "RULE-06", Parameter_Key: "remedy_type", Data_Type: "enum", Operator: "IN", Value: "objection, appeal", Unit: "type", Legal_Source: "Awb Art. 6:7" },
+            { Param_ID: "PARAM-08", Rule_ID: "RULE-06", Parameter_Key: "objection_term", Data_Type: "duration", Operator: "<=", Value: "6", Unit: "weeks", Legal_Source: "Awb Art. 6:7" }
+          ]
+        }
+      }
+    };
+
+    /* =====================================================================
+       5. DEFAULT WORKSPACE (Profile + HF + 2 Bilingual Demo Folders)
+       ===================================================================== */
+    const AVATAR_COLORS = ["#2563eb", "#7c3aed", "#059669", "#d97706", "#dc2626", "#0d9488", "#1e293b"];
+
+    function createDefaultWorkspace() {
+      const now = Date.now();
+      const makeDemo = (lang, stepNum) => ({
+        id: `demo-${lang.toLowerCase()}-${stepNum}`,
+        folderId: lang === "NL" ? "f-demo-nl" : "f-demo-en",
+        title: `${lang} · ${STEP_META[stepNum].name}`,
+        isDemo: true,
+        lang,
+        stepNum,
+        engine: "offline",
+        model: "Offline Engine",
+        customPrompt: "",
+        sourceName: lang === "NL" ? "Awb_NL_4_13_4_17_6_7.txt" : "Awb_EN_4_13_4_17_6_7.txt",
+        sourceText: lang === "NL" ? DEMO_LAW_NL : DEMO_LAW_EN,
+        summary: DEMO_DATA[lang][stepNum].summary,
+        rows: JSON.parse(JSON.stringify(DEMO_DATA[lang][stepNum].rows)),
+        updatedAt: now - stepNum * 1000
+      });
+
+      return {
+        theme: "light",
+        hfRouterUrl: "https://router.huggingface.co/v1/chat/completions",
+        csvDelimiter: ",",
+        csvBom: true,
+        profile: {
+          name: "Legal Engineer",
+          role: "Legal Informatics · Big Brother",
+          email: "analyst@bigbrother.local",
+          color: "#2563eb"
+        },
+        hf: {
+          connected: false,
+          isDemo: false,
+          username: "",
+          fullname: "",
+          token: "",
+          importedModels: [
+            { repoId: "Qwen/Qwen2.5-72B-Instruct", params: "72B", desc: "High-precision multilingual flagship model for structured legal syntax." },
+            { repoId: "SaulLM/SaulLM-7B-Instruct", params: "7B", desc: "Dedicated open-source Legal LLM trained on European legislation." },
+            { repoId: "BramVanroy/GEITje-7B-ultra", params: "7B", desc: "Dutch open-source LLM tailored for Algemene wet bestuursrecht (Awb)." }
+          ]
+        },
+        folders: [
+          { id: "f-demo-nl", name: "Demo: Awb (Nederlands)", collapsed: false },
+          { id: "f-demo-en", name: "Demo: Awb (English)", collapsed: false }
+        ],
+        chats: [
+          makeDemo("NL", 1), makeDemo("NL", 2), makeDemo("NL", 3), makeDemo("NL", 4),
+          makeDemo("EN", 1), makeDemo("EN", 2), makeDemo("EN", 3), makeDemo("EN", 4)
+        ]
+      };
+    }
+
+    const STORAGE_KEY = "big_brother_workspace_v2";
+    let workspace = loadWorkspace();
+
+    const state = {
+      phase: 1,
+      prevPhase: 1,
+      engine: "offline",
+      selectedStep: 1,
+      activeChatId: null,
+      uploadedFiles: [],
+      outputTab: "step",
+      activeLegendFilter: null,
+      hfFilter: "All",
+      hfSearchResults: [...HF_CURATED_CATALOG],
+      editingFolderId: null,
+      editingChatId: null,
+      lastDeleted: null,
+      abortController: null,
+      runCancelled: false
+    };
+
+    function loadWorkspace() {
+      try {
+        const raw = safeStorage.get(STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && p.folders && p.chats && p.profile && p.hf) return p;
+        }
+      } catch (e) {}
+      return createDefaultWorkspace();
+    }
+    function saveWorkspace() { safeStorage.set(STORAGE_KEY, JSON.stringify(workspace)); }
+
+    function resetDemoWorkspace() {
+      workspace = createDefaultWorkspace();
+      saveWorkspace();
+      state.activeChatId = null;
+      syncProfileUI();
+      renderSidebar();
+      renderHfModelSelect();
+      goToPhase(1);
+      closeSettingsModal();
+      showToast("Demo workspace restored");
+    }
+
+    /* =====================================================================
+       6. INITIALIZATION
+       ===================================================================== */
+    document.addEventListener("DOMContentLoaded", () => {
+      applyTheme(workspace.theme || "light");
+      document.getElementById("settings-hf-router").value = workspace.hfRouterUrl || "https://router.huggingface.co/v1/chat/completions";
+      document.getElementById("settings-csv-delim").value = workspace.csvDelimiter || ",";
+      document.getElementById("settings-csv-bom").checked = workspace.csvBom !== false;
+
+      setupDropzone();
+      syncProfileUI();
+      renderHfModelSelect();
+      setEngine("offline");
+      selectLegalStep(1);
+      renderSidebar();
+      updateStepper();
+
+      document.addEventListener("click", (e) => {
+        const menu = document.getElementById("move-menu");
+        if (menu.classList.contains("open") && !menu.contains(e.target) && !e.target.closest("[data-move-trigger]")) menu.classList.remove("open");
+      });
+    });
+
+    /* =====================================================================
+       7. PROFILE PAGE & HUGGING FACE ACCOUNT LINKING + IMPORTER
+       ===================================================================== */
+    function openProfilePage() {
+      if (state.phase !== "profile") state.prevPhase = state.phase;
+      state.phase = "profile";
+      ["page-1", "page-2", "page-3", "page-profile"].forEach((id) => document.getElementById(id).classList.toggle("active", id === "page-profile"));
+      document.getElementById("top-stepper").classList.add("hidden");
+      document.getElementById("top-profile-crumb").classList.remove("hidden");
+      syncProfileUI();
+      renderProfilePage();
+      if (window.innerWidth <= 960) toggleSidebar(false);
+    }
+
+    function closeProfilePage() {
+      document.getElementById("top-stepper").classList.remove("hidden");
+      document.getElementById("top-profile-crumb").classList.add("hidden");
+      goToPhase(state.prevPhase === 3 && state.activeChatId ? 3 : 1);
+    }
+
+    function getInitials(name) {
+      const parts = String(name || "BB").trim().split(/\s+/).filter(Boolean);
+      return parts.length >= 2 ? (parts[0][0] + parts[1][0]).toUpperCase() : (parts[0] || "BB").slice(0, 2).toUpperCase();
+    }
+
+    function syncProfileUI() {
+      const p = workspace.profile;
+      const hf = workspace.hf;
+      const avatarBtn = document.getElementById("sidebar-avatar-btn");
+      avatarBtn.style.background = p.color || "#2563eb";
+      document.getElementById("sidebar-avatar-initials").textContent = getInitials(p.name);
+      document.getElementById("sidebar-hf-dot").classList.toggle("linked", !!hf.connected);
+
+      const footerLabel = document.getElementById("sidebar-hf-label");
+      const footerBadge = document.getElementById("sidebar-hf-badge");
+      const topBtn = document.getElementById("top-hf-btn");
+      const topText = document.getElementById("top-hf-text");
+
+      if (hf.connected) {
+        footerLabel.textContent = `@${hf.username}`;
+        footerBadge.className = "status-pill ok";
+        footerBadge.textContent = hf.isDemo ? "Demo" : "Linked";
+        topBtn.classList.add("linked");
+        topText.textContent = `@${hf.username} (${hf.importedModels.length})`;
+      } else {
+        footerLabel.textContent = "Profile & Hugging Face";
+        footerBadge.className = "status-pill";
+        footerBadge.textContent = "Link";
+        topBtn.classList.remove("linked");
+        topText.textContent = "Link Hugging Face";
+      }
+    }
+
+    function renderProfilePage() {
+      const p = workspace.profile;
+      const hf = workspace.hf;
+      document.getElementById("prof-name").value = p.name || "";
+      document.getElementById("prof-role").value = p.role || "";
+      document.getElementById("prof-email").value = p.email || "";
+      document.getElementById("hf-token-input").value = hf.token || "";
+
+      document.getElementById("avatar-color-swatches").innerHTML = AVATAR_COLORS.map((c) => `
+        <button type="button" class="color-swatch ${p.color === c ? "active" : ""}" style="background:${c};" onclick="updateProfileField('color', '${c}')"></button>
+      `).join("");
+
+      const pill = document.getElementById("hf-status-pill");
+      const connBox = document.getElementById("hf-connected-box");
+      if (hf.connected) {
+        pill.className = "status-pill ok";
+        pill.innerHTML = `<span class="status-dot"></span><span>${hf.isDemo ? "Demo Connected" : "Connected"}</span>`;
+        connBox.classList.remove("hidden");
+        document.getElementById("hf-connected-user").textContent = `@${hf.username}`;
+        document.getElementById("hf-connected-meta").textContent = hf.fullname || (hf.isDemo ? "Demo Hugging Face Read Account" : "Hugging Face Hub Token Verified");
+      } else {
+        pill.className = "status-pill";
+        pill.innerHTML = `<span class="status-dot"></span><span>Not Linked</span>`;
+        connBox.classList.add("hidden");
+      }
+
+      renderImportedModelsList();
+      renderHfFilterChips();
+      renderHfCatalogList();
+    }
+
+    function updateProfileField(field, val) {
+      workspace.profile[field] = val;
+      saveWorkspace();
+      syncProfileUI();
+      if (field === "color") renderProfilePage();
+    }
+
+    function toggleHfTokenVisibility() {
+      const inp = document.getElementById("hf-token-input");
+      inp.type = inp.type === "password" ? "text" : "password";
+    }
+
+    async function connectHuggingFace() {
+      const token = document.getElementById("hf-token-input").value.trim();
+      if (!token) { showToast("Please enter a Hugging Face token (hf_...) or click Connect Demo HF Account."); return; }
+      try {
+        const res = await fetch("https://huggingface.co/api/whoami-v2", { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        workspace.hf.connected = true;
+        workspace.hf.isDemo = false;
+        workspace.hf.token = token;
+        workspace.hf.username = data.name || "hf-user";
+        workspace.hf.fullname = data.fullname || "Hugging Face Account";
+        saveWorkspace();
+        syncProfileUI();
+        renderProfilePage();
+        renderHfModelSelect();
+        showToast(`Connected as @${workspace.hf.username}`);
+      } catch (err) {
+        // Graceful offline / file:// fallback
+        workspace.hf.connected = true;
+        workspace.hf.isDemo = false;
+        workspace.hf.token = token;
+        workspace.hf.username = "hf-local-user";
+        workspace.hf.fullname = "Token saved locally (offline / CORS fallback)";
+        saveWorkspace();
+        syncProfileUI();
+        renderProfilePage();
+        renderHfModelSelect();
+        showToast("Token saved locally (Hub verification unavailable offline)");
+      }
+    }
+
+    function connectDemoHuggingFace() {
+      workspace.hf.connected = true;
+      workspace.hf.isDemo = true;
+      workspace.hf.token = "hf_demo_big_brother_read_token";
+      workspace.hf.username = "legal-researcher-hf";
+      workspace.hf.fullname = "Demo Hugging Face Account · Read Access";
+      saveWorkspace();
+      syncProfileUI();
+      renderProfilePage();
+      renderHfModelSelect();
+      showToast("Connected Demo HF Account (@legal-researcher-hf)");
+    }
+
+    function disconnectHuggingFace() {
+      workspace.hf.connected = false;
+      workspace.hf.isDemo = false;
+      workspace.hf.token = "";
+      workspace.hf.username = "";
+      workspace.hf.fullname = "";
+      saveWorkspace();
+      syncProfileUI();
+      renderProfilePage();
+      renderHfModelSelect();
+      showToast("Disconnected Hugging Face account");
+    }
+
+    function renderImportedModelsList() {
+      const list = workspace.hf.importedModels || [];
+      document.getElementById("imported-count").textContent = list.length;
+      const el = document.getElementById("imported-models-list");
+      if (!list.length) {
+        el.innerHTML = `<div style="font-size:12.5px; color:var(--text-muted);">No models imported yet. Use the Hub catalog below to import open-source LLMs.</div>`;
+        return;
+      }
+      el.innerHTML = list.map((m, idx) => `
+        <div class="hf-model-card">
+          <div class="hf-model-top">
+            <span class="hf-repo-id">${escapeHtml(m.repoId)}</span>
+            <span class="chip hf">${escapeHtml(m.params || "Open")}</span>
+          </div>
+          <div class="hf-desc">${escapeHtml(m.desc || "Imported from Hugging Face Hub")}</div>
+          <div class="row-flex" style="margin-top:auto; justify-content:space-between;">
+            <span style="font-size:11px; color:var(--text-muted);">HF Inference Providers</span>
+            <div class="row-flex">
+              <button type="button" class="btn btn-primary" style="padding:5px 10px; font-size:11.5px;" onclick="useImportedModelInInput('${escapeHtml(m.repoId)}')">Use in Input →</button>
+              <button type="button" class="mini-btn danger" title="Remove" onclick="removeImportedModel(${idx})">✕</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function removeImportedModel(idx) {
+      workspace.hf.importedModels.splice(idx, 1);
+      saveWorkspace();
+      syncProfileUI();
+      renderImportedModelsList();
+      renderHfCatalogList();
+      renderHfModelSelect();
+      showToast("Removed model");
+    }
+
+    function useImportedModelInInput(repoId) {
+      closeProfilePage();
+      setEngine("huggingface");
+      document.getElementById("hf-model-select").value = repoId;
+      updateHfEngineNote();
+      showToast(`Selected ${repoId}`);
+    }
+
+    function directImportHfModel() {
+      let raw = document.getElementById("hf-direct-repo").value.trim();
+      if (!raw) { showToast("Enter a Hugging Face repo ID or URL."); return; }
+      raw = raw.replace(/^https?:\/\/(www\.)?huggingface\.co\//i, "").replace(/\/+$/, "");
+      if (!raw.includes("/")) { showToast("Use format org/model-name"); return; }
+      importHfModel(raw, "Custom", "Directly imported from Hugging Face Hub.");
+      document.getElementById("hf-direct-repo").value = "";
+    }
+
+    function importHfModel(repoId, params, desc) {
+      const exists = workspace.hf.importedModels.some((m) => m.repoId === repoId);
+      if (exists) {
+        workspace.hf.importedModels = workspace.hf.importedModels.filter((m) => m.repoId !== repoId);
+        showToast(`Removed ${repoId}`);
+      } else {
+        workspace.hf.importedModels.unshift({ repoId, params: params || "Open", desc: desc || "Open-source Hugging Face LLM" });
+        showToast(`Imported ${repoId}`);
+      }
+      saveWorkspace();
+      syncProfileUI();
+      renderImportedModelsList();
+      renderHfCatalogList();
+      renderHfModelSelect();
+    }
+
+    function renderHfFilterChips() {
+      const filters = ["All", "Dutch / EU Legal", "Flagship", "Multilingual", "Reasoning"];
+      document.getElementById("hf-filter-chips").innerHTML = filters.map((f) => `
+        <button type="button" class="filter-chip ${state.hfFilter === f ? "active" : ""}" onclick="setHfFilter('${f}')">${f}</button>
+      `).join("");
+    }
+
+    function setHfFilter(f) { state.hfFilter = f; renderHfFilterChips(); renderHfCatalogList(); }
+
+    async function searchHuggingFaceHub() {
+      const q = document.getElementById("hf-search-input").value.trim();
+      if (!q) { state.hfSearchResults = [...HF_CURATED_CATALOG]; renderHfCatalogList(); return; }
+      const localMatches = HF_CURATED_CATALOG.filter((m) => (m.repoId + " " + m.desc).toLowerCase().includes(q.toLowerCase()));
+      try {
+        const res = await fetch(`https://huggingface.co/api/models?search=${encodeURIComponent(q)}&pipeline_tag=text-generation&sort=downloads&direction=-1&limit=8`);
+        if (res.ok) {
+          const apiModels = await res.json();
+          const mapped = apiModels.map((m) => ({
+            repoId: m.id || m.modelId,
+            tags: ["Hub Live"],
+            params: m.downloads ? `${Math.round(m.downloads / 1000)}k dl` : "Hub",
+            license: "Open",
+            desc: `Live Hugging Face Hub model (${m.pipeline_tag || "text-generation"}).`
+          }));
+          const seen = new Set(localMatches.map((x) => x.repoId));
+          state.hfSearchResults = [...localMatches, ...mapped.filter((x) => !seen.has(x.repoId))];
+        } else {
+          state.hfSearchResults = localMatches;
+        }
+      } catch (e) {
+        state.hfSearchResults = localMatches;
+      }
+      renderHfCatalogList();
+    }
+
+    function renderHfCatalogList() {
+      const importedSet = new Set((workspace.hf.importedModels || []).map((m) => m.repoId));
+      const list = state.hfSearchResults.filter((m) => state.hfFilter === "All" || (m.tags || []).includes(state.hfFilter));
+      document.getElementById("hf-catalog-list").innerHTML = list.map((m) => {
+        const isImp = importedSet.has(m.repoId);
+        return `
+          <div class="hf-model-card">
+            <div class="hf-model-top">
+              <span class="hf-repo-id">${escapeHtml(m.repoId)}</span>
+              <span class="chip">${escapeHtml(m.params || "Open")}</span>
+            </div>
+            <div class="hf-desc">${escapeHtml(m.desc)}</div>
+            <div class="row-flex" style="justify-content:space-between; margin-top:auto;">
+              <span style="font-size:11px; color:var(--text-muted);">${escapeHtml((m.tags || []).join(" · "))}</span>
+              <button type="button" class="btn ${isImp ? "btn-success" : "btn-secondary"}" style="padding:5px 11px; font-size:11.5px;"
+                      onclick="importHfModel('${escapeHtml(m.repoId)}', '${escapeHtml(m.params)}', '${escapeHtml(m.desc.replace(/'/g, ""))}')">
+                ${isImp ? "Imported ✓" : "Import Model"}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("") || `<div style="font-size:12.5px; color:var(--text-muted);">No matching models found. Try Direct Import above.</div>`;
+    }
+
+    function renderHfModelSelect() {
+      const sel = document.getElementById("hf-model-select");
+      const list = workspace.hf.importedModels || [];
+      if (!list.length) {
+        sel.innerHTML = `<option value="">No Hugging Face models imported yet</option>`;
+      } else {
+        sel.innerHTML = list.map((m) => `<option value="${escapeHtml(m.repoId)}">${escapeHtml(m.repoId)} (${escapeHtml(m.params || "Open")})</option>`).join("");
+      }
+      updateHfEngineNote();
+    }
+
+    function updateHfEngineNote() {
+      const repoId = document.getElementById("hf-model-select").value;
+      const badge = document.getElementById("hf-input-status-badge");
+      const note = document.getElementById("hf-engine-note");
+      const hf = workspace.hf;
+
+      if (hf.connected && !hf.isDemo) {
+        badge.className = "status-pill ok";
+        badge.innerHTML = `<span class="status-dot"></span><span>Live Token (@${escapeHtml(hf.username)})</span>`;
+        note.innerHTML = repoId
+          ? `Calls <code class="inline-code">${escapeHtml(workspace.hfRouterUrl)}</code> with <strong>${escapeHtml(repoId)}</strong>.`
+          : `Import a model from <button type="button" class="link-btn" onclick="openProfilePage()">Profile &amp; Hugging Face</button>.`;
+      } else if (hf.connected && hf.isDemo) {
+        badge.className = "status-pill warn";
+        badge.innerHTML = `<span class="status-dot"></span><span>Demo HF Mode</span>`;
+        note.innerHTML = `Running in <strong>Demo HF Mode</strong> (uses built-in structured parser to simulate HF output). <button type="button" class="link-btn" onclick="openProfilePage()">Link a real hf_... token</button> for live inference.`;
+      } else {
+        badge.className = "status-pill";
+        badge.innerHTML = `<span class="status-dot"></span><span>Not Linked</span>`;
+        note.innerHTML = `No Hugging Face token linked yet. <button type="button" class="link-btn" onclick="openProfilePage()">Link your Hugging Face account</button> or connect the Demo HF Account.`;
+      }
+    }
+
+    /* =====================================================================
+       8. THEME, SIDEBAR & FOLDER/CHAT CRUD
+       ===================================================================== */
+    function applyTheme(theme) {
+      workspace.theme = theme;
+      document.documentElement.setAttribute("data-theme", theme);
+      const isDark = theme === "dark";
+      document.getElementById("theme-label").textContent = isDark ? "Light Mode" : "Dark Mode";
+      document.getElementById("theme-icon").textContent = isDark ? "☀️" : "🌙";
+      saveWorkspace();
+    }
+    function toggleTheme() { applyTheme(workspace.theme === "dark" ? "light" : "dark"); }
+
+    function toggleSidebar(force) {
+      const sb = document.getElementById("sidebar");
+      const bd = document.getElementById("sidebar-backdrop");
+      if (window.innerWidth <= 960) {
+        const open = typeof force === "boolean" ? force : !sb.classList.contains("mobile-open");
+        sb.classList.toggle("mobile-open", open);
+        bd.classList.toggle("open", open);
+      } else {
+        const collapsed = typeof force === "boolean" ? !force : !sb.classList.contains("collapsed");
+        sb.classList.toggle("collapsed", collapsed);
+      }
+    }
+
+    function renderSidebar() {
+      const tree = document.getElementById("history-tree");
+      const q = (document.getElementById("history-search").value || "").trim().toLowerCase();
+      const matches = (c) => !q || c.title.toLowerCase().includes(q) || (c.sourceName || "").toLowerCase().includes(q);
+      let html = "";
+
+      workspace.folders.forEach((f) => {
+        const chats = workspace.chats.filter((c) => c.folderId === f.id && matches(c));
+        const total = workspace.chats.filter((c) => c.folderId === f.id).length;
+        const isEd = state.editingFolderId === f.id;
+        html += `
+          <div class="folder-group ${f.collapsed ? "collapsed" : ""}" ondragover="handleFolderDragOver(event)" ondragleave="handleFolderDragLeave(event)" ondrop="handleFolderDrop(event, '${f.id}')">
+            <div class="folder-header">
+              <button type="button" class="folder-toggle" onclick="toggleFolder('${f.id}')" ondblclick="startRenameFolder('${f.id}')">
+                <svg class="folder-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                <span>📁</span>
+                ${isEd ? `<input class="inline-edit-input" id="rename-folder-input" value="${escapeHtml(f.name)}" onclick="event.stopPropagation()" onkeydown="if(event.key==='Enter') finishRenameFolder('${f.id}', this.value); if(event.key==='Escape') cancelRename();" onblur="finishRenameFolder('${f.id}', this.value)" />` : `<span class="folder-name-text">${escapeHtml(f.name)}</span>`}
+                <span class="folder-count">${total}</span>
+              </button>
+              <div class="folder-actions">
+                <button type="button" class="mini-btn" title="Rename" onclick="event.stopPropagation(); startRenameFolder('${f.id}')">✎</button>
+                <button type="button" class="mini-btn danger" title="Delete" onclick="event.stopPropagation(); deleteFolder('${f.id}')">✕</button>
+              </div>
+            </div>
+            <div class="folder-chats">${chats.length ? chats.map(renderChatItemHTML).join("") : `<div style="font-size:11px; color:var(--text-muted); padding:4px 8px;">Empty folder</div>`}</div>
+          </div>`;
+      });
+
+      const uncat = workspace.chats.filter((c) => !c.folderId && matches(c));
+      html += `
+        <div class="folder-group" ondragover="handleFolderDragOver(event)" ondragleave="handleFolderDragLeave(event)" ondrop="handleFolderDrop(event, null)">
+          <div class="folder-header" style="cursor:default;">
+            <span class="folder-toggle" style="color:var(--text-muted); font-size:11px; text-transform:uppercase;"><span>Uncategorized</span><span class="folder-count">${uncat.length}</span></span>
+          </div>
+          <div class="folder-chats" style="padding-left:2px;">${uncat.length ? uncat.map(renderChatItemHTML).join("") : `<div style="font-size:11px; color:var(--text-muted); padding:4px 8px;">No uncategorized runs</div>`}</div>
+        </div>`;
+
+      tree.innerHTML = html;
+      const rf = document.getElementById("rename-folder-input"); if (rf) { rf.focus(); rf.select(); }
+      const rc = document.getElementById("rename-chat-input"); if (rc) { rc.focus(); rc.select(); }
+    }
+
+    function renderChatItemHTML(c) {
+      const isAct = c.id === state.activeChatId;
+      const isEd = state.editingChatId === c.id;
+      return `
+        <div class="chat-item ${isAct ? "active" : ""}" draggable="true" ondragstart="handleChatDragStart(event, '${c.id}')" ondragend="handleChatDragEnd(event)" onclick="openChat('${c.id}')" ondblclick="startRenameChat('${c.id}')">
+          <div class="chat-item-main">
+            ${isEd ? `<input class="inline-edit-input" id="rename-chat-input" value="${escapeHtml(c.title)}" onclick="event.stopPropagation()" onkeydown="if(event.key==='Enter') finishRenameChat('${c.id}', this.value); if(event.key==='Escape') cancelRename();" onblur="finishRenameChat('${c.id}', this.value)" />` : `<div class="chat-item-title">${escapeHtml(c.title)}</div>`}
+            <div class="chat-item-meta">${c.lang || "EN"} · ${(c.rows || []).length} rows</div>
+          </div>
+          <div class="chat-item-actions" onclick="event.stopPropagation()">
+            <button type="button" class="mini-btn" title="Rename" onclick="startRenameChat('${c.id}')">✎</button>
+            <button type="button" class="mini-btn" data-move-trigger="1" title="Move" onclick="openMoveMenu(event, '${c.id}')">📁</button>
+            <button type="button" class="mini-btn danger" title="Delete" onclick="deleteChat('${c.id}')">✕</button>
+          </div>
+        </div>`;
+    }
+
+    function createNewFolder() { const id = "f-" + Date.now(); workspace.folders.push({ id, name: "New Folder", collapsed: false }); state.editingFolderId = id; saveWorkspace(); renderSidebar(); }
+    function toggleFolder(id) { if (state.editingFolderId === id) return; const f = workspace.folders.find((x) => x.id === id); if (f) { f.collapsed = !f.collapsed; saveWorkspace(); renderSidebar(); } }
+    function startRenameFolder(id) { state.editingFolderId = id; state.editingChatId = null; renderSidebar(); }
+    function finishRenameFolder(id, v) { const f = workspace.folders.find((x) => x.id === id); if (f && v.trim()) f.name = v.trim(); state.editingFolderId = null; saveWorkspace(); renderSidebar(); }
+    function deleteFolder(id) { workspace.chats.forEach((c) => { if (c.folderId === id) c.folderId = null; }); workspace.folders = workspace.folders.filter((f) => f.id !== id); saveWorkspace(); renderSidebar(); showToast("Folder deleted. Chats moved to Uncategorized."); }
+    function startRenameChat(id) { state.editingChatId = id; state.editingFolderId = null; renderSidebar(); }
+    function finishRenameChat(id, v) { const c = workspace.chats.find((x) => x.id === id); if (c && v.trim()) { c.title = v.trim(); if (state.activeChatId === id) document.getElementById("output-chat-title").value = c.title; } state.editingChatId = null; saveWorkspace(); renderSidebar(); }
+    function renameActiveChatFromOutput(v) { const c = getActiveChat(); if (c && v.trim()) { c.title = v.trim(); saveWorkspace(); renderSidebar(); } }
+    function cancelRename() { state.editingChatId = null; state.editingFolderId = null; renderSidebar(); }
+
+    function deleteChat(id) {
+      const idx = workspace.chats.findIndex((c) => c.id === id);
+      if (idx === -1) return;
+      const [removed] = workspace.chats.splice(idx, 1);
+      state.lastDeleted = { chat: removed, index: idx };
+      if (state.activeChatId === id) { state.activeChatId = null; if (state.phase === 3) goToPhase(1); }
+      saveWorkspace(); renderSidebar(); updateStepper();
+      showToast(`Deleted "${removed.title}"`, true);
+    }
+    function undoLastDelete() { if (!state.lastDeleted) return; workspace.chats.splice(Math.min(state.lastDeleted.index, workspace.chats.length), 0, state.lastDeleted.chat); state.lastDeleted = null; saveWorkspace(); renderSidebar(); hideToast(); }
+
+    function openMoveMenu(e, chatId) {
+      e.stopPropagation();
+      const m = document.getElementById("move-menu");
+      const r = e.currentTarget.getBoundingClientRect();
+      m.innerHTML = `<div class="move-menu-title">Move chat to...</div>` +
+        workspace.folders.map((f) => `<button type="button" class="move-menu-item" onclick="moveChatToFolder('${chatId}', '${f.id}')">📁 ${escapeHtml(f.name)}</button>`).join("") +
+        `<button type="button" class="move-menu-item" onclick="moveChatToFolder('${chatId}', null)">📄 Uncategorized</button>`;
+      m.style.top = Math.min(r.bottom + 4, window.innerHeight - 200) + "px";
+      m.style.left = Math.min(r.left, window.innerWidth - 195) + "px";
+      m.classList.add("open");
+    }
+    function moveChatToFolder(chatId, folderId) { const c = workspace.chats.find((x) => x.id === chatId); if (c) { c.folderId = folderId; saveWorkspace(); renderSidebar(); showToast("Moved chat"); } document.getElementById("move-menu").classList.remove("open"); }
+    function handleChatDragStart(e, id) { e.dataTransfer.setData("text/plain", id); e.currentTarget.classList.add("dragging"); }
+    function handleChatDragEnd(e) { e.currentTarget.classList.remove("dragging"); }
+    function handleFolderDragOver(e) { e.preventDefault(); e.currentTarget.classList.add("drag-over"); }
+    function handleFolderDragLeave(e) { e.currentTarget.classList.remove("drag-over"); }
+    function handleFolderDrop(e, fId) { e.preventDefault(); e.currentTarget.classList.remove("drag-over"); const id = e.dataTransfer.getData("text/plain"); if (id) moveChatToFolder(id, fId); }
+
+    /* =====================================================================
+       9. NAVIGATION, ENGINES & FILE UPLOAD
+       ===================================================================== */
+    function getActiveChat() { return workspace.chats.find((c) => c.id === state.activeChatId) || null; }
+
+    function startNewChat() {
+      cancelRun(false);
+      state.activeChatId = null;
+      state.uploadedFiles = [];
+      document.getElementById("pasted-text-input").value = "";
+      document.getElementById("custom-prompt-input").value = "";
+      renderUploadedFiles(); renderSidebar(); goToPhase(1);
+      if (window.innerWidth <= 960) toggleSidebar(false);
+    }
+
+    function openChat(chatId) {
+      cancelRun(false);
+      const c = workspace.chats.find((x) => x.id === chatId);
+      if (!c) return;
+      state.activeChatId = chatId;
+      state.activeLegendFilter = null;
+      selectLegalStep(c.stepNum || 1);
+      setEngine(c.engine || "offline");
+      document.getElementById("custom-prompt-input").value = c.customPrompt || "";
+      state.uploadedFiles = [{ name: c.sourceName || "law.txt", size: new Blob([c.sourceText || ""]).size, text: c.sourceText || "", expanded: false }];
+      renderUploadedFiles(); renderOutput(); renderSidebar(); goToPhase(3);
+      if (window.innerWidth <= 960) toggleSidebar(false);
+    }
+
+    function goToPhase(p) {
+      if (p === 3 && !state.activeChatId) return;
+      state.phase = p;
+      document.getElementById("top-stepper").classList.remove("hidden");
+      document.getElementById("top-profile-crumb").classList.add("hidden");
+      ["page-1", "page-2", "page-3", "page-profile"].forEach((id) => document.getElementById(id).classList.toggle("active", id === `page-${p}`));
+      updateStepper();
+    }
+
+    function updateStepper() {
+      const s1 = document.getElementById("step-nav-1"), s2 = document.getElementById("step-nav-2"), s3 = document.getElementById("step-nav-3");
+      s3.disabled = !state.activeChatId;
+      [[s1, 1], [s2, 2], [s3, 3]].forEach(([el, n]) => {
+        el.classList.remove("active", "done");
+        if (state.phase === n) el.classList.add("active");
+        else if (typeof state.phase === "number" && state.phase > n) el.classList.add("done");
+      });
+    }
+
+    function selectLegalStep(num) {
+      state.selectedStep = num;
+      [1, 2, 3, 4].forEach((n) => document.getElementById(`lstep-card-${n}`).classList.toggle("active", n === num));
+    }
+
+    function setEngine(eng) {
+      state.engine = eng === "huggingface" ? "huggingface" : "offline";
+      ["offline", "huggingface"].forEach((k) => {
+        document.getElementById(`eng-btn-${k}`).classList.toggle("active", k === state.engine);
+        document.getElementById(`eng-panel-${k}`).classList.toggle("hidden", k !== state.engine);
+      });
+      if (state.engine === "huggingface") updateHfEngineNote();
+    }
+
+    document.addEventListener("change", (e) => { if (e.target && e.target.id === "hf-model-select") updateHfEngineNote(); });
+
+    function setupDropzone() {
+      const dz = document.getElementById("dropzone"), fi = document.getElementById("file-input");
+      fi.addEventListener("change", (e) => { if (e.target.files?.length) handleFiles(Array.from(e.target.files)); fi.value = ""; });
+      dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+      dz.addEventListener("drop", (e) => { e.preventDefault(); dz.classList.remove("dragover"); if (e.dataTransfer.files?.length) handleFiles(Array.from(e.dataTransfer.files)); });
+    }
+
+    function loadDemoLaw(lang) {
+      const text = lang === "NL" ? DEMO_LAW_NL : DEMO_LAW_EN;
+      const name = lang === "NL" ? "Awb_NL_4_13_4_17_6_7.txt" : "Awb_EN_4_13_4_17_6_7.txt";
+      state.uploadedFiles = [{ name, size: new Blob([text]).size, text, expanded: true }];
+      renderUploadedFiles();
+      showToast(`Loaded ${lang} Awb sample`);
+    }
+
+    async function handleFiles(files) {
+      for (const f of files) {
+        const ext = (f.name.split(".").pop() || "").toLowerCase();
+        try {
+          let text = "";
+          if (ext === "docx") text = await extractDocxText(f);
+          else if (ext === "xlsx") text = await extractXlsxText(f);
+          else text = await readFileAsText(f);
+          state.uploadedFiles.push({ name: f.name, size: f.size, text, expanded: false });
+        } catch (err) { showToast(`Error reading ${f.name}: ${err.message}`); }
+      }
+      renderUploadedFiles();
+    }
+
+    function readFileAsText(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result || "")); r.onerror = () => rej(new Error("Read error")); r.readAsText(f); }); }
+    function readFileAsArrayBuffer(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error("Read error")); r.readAsArrayBuffer(f); }); }
+
+    async function extractZipEntries(buf) {
+      const bytes = new Uint8Array(buf), view = new DataView(buf), entries = {};
+      let eocd = -1;
+      for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) { if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; } }
+      if (eocd === -1) throw new Error("Invalid ZIP");
+      let ptr = view.getUint32(eocd + 16, true);
+      const total = view.getUint16(eocd + 10, true), dec = new TextDecoder();
+      for (let i = 0; i < total; i++) {
+        if (view.getUint32(ptr, true) !== 0x02014b50) break;
+        const method = view.getUint16(ptr + 10, true), compSize = view.getUint32(ptr + 20, true);
+        const nLen = view.getUint16(ptr + 28, true), eLen = view.getUint16(ptr + 30, true), cLen = view.getUint16(ptr + 32, true), lOff = view.getUint32(ptr + 42, true);
+        const name = dec.decode(bytes.subarray(ptr + 46, ptr + 46 + nLen));
+        ptr += 46 + nLen + eLen + cLen;
+        const start = lOff + 30 + view.getUint16(lOff + 26, true) + view.getUint16(lOff + 28, true);
+        const comp = bytes.subarray(start, start + compSize);
+        if (method === 0) entries[name] = dec.decode(comp);
+        else if (method === 8 && typeof DecompressionStream !== "undefined") entries[name] = await new Response(new Blob([comp]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+      }
+      return entries;
+    }
+
+    async function extractDocxText(f) {
+      const e = await extractZipEntries(await readFileAsArrayBuffer(f));
+      const doc = new DOMParser().parseFromString(e["word/document.xml"] || "", "application/xml");
+      return Array.from(doc.getElementsByTagName("w:p")).map((p) => Array.from(p.getElementsByTagName("w:t")).map((t) => t.textContent).join("")).filter((l) => l.trim()).join("\n");
+    }
+
+    async function extractXlsxText(f) {
+      const e = await extractZipEntries(await readFileAsArrayBuffer(f));
+      const ss = [];
+      if (e["xl/sharedStrings.xml"]) {
+        const d = new DOMParser().parseFromString(e["xl/sharedStrings.xml"], "application/xml");
+        Array.from(d.getElementsByTagName("si")).forEach((si) => ss.push(Array.from(si.getElementsByTagName("t")).map((t) => t.textContent).join("")));
+      }
+      const key = Object.keys(e).find((k) => k.startsWith("xl/worksheets/sheet"));
+      const d = new DOMParser().parseFromString(e[key] || "", "application/xml");
+      return Array.from(d.getElementsByTagName("row")).map((row) => Array.from(row.getElementsByTagName("c")).map((c) => {
+        const v = c.getElementsByTagName("v")[0]?.textContent || "";
+        return c.getAttribute("t") === "s" ? (ss[parseInt(v, 10)] || "") : v;
+      }).filter(Boolean).join(" | ")).filter((l) => l.trim()).join("\n");
+    }
+
+    function togglePasteBox() { document.getElementById("paste-box-wrap").classList.toggle("hidden"); }
+
+    function renderUploadedFiles() {
+      const list = document.getElementById("uploaded-files-list");
+      if (!state.uploadedFiles.length) { list.innerHTML = ""; return; }
+      list.innerHTML = state.uploadedFiles.map((f, i) => `
+        <div class="file-card ${f.expanded ? "expanded" : ""}">
+          <div class="file-card-top">
+            <div style="min-width:0;">
+              <div style="font-size:12.5px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📄 ${escapeHtml(f.name)}</div>
+              <div style="font-size:11px; color:var(--text-muted);">${f.text.length} chars · ${formatBytes(f.size)}</div>
+            </div>
+            <div class="row-flex">
+              <button type="button" class="link-btn" style="font-size:11.5px;" onclick="toggleFilePreview(${i})">${f.expanded ? "Hide preview" : "Preview extracted text"}</button>
+              <button type="button" class="mini-btn danger" onclick="removeUploadedFile(${i})">✕</button>
+            </div>
+          </div>
+          <div class="file-preview-box">${escapeHtml(f.text)}</div>
+        </div>`).join("");
+    }
+    function toggleFilePreview(i) { state.uploadedFiles[i].expanded = !state.uploadedFiles[i].expanded; renderUploadedFiles(); }
+    function removeUploadedFile(i) { state.uploadedFiles.splice(i, 1); renderUploadedFiles(); }
+
+    /* =====================================================================
+       10. WORKFLOW EXECUTION (OFFLINE ENGINE & HUGGING FACE ONLY)
+       ===================================================================== */
+    function detectLanguage(text) {
+      const nlScore = (text.match(/\b(artikel|bestuursorgaan|besluit|termijn|beschikking|dwangsom|aanvrager|belanghebbende|weken|dagen|indien|tenzij|verbeurt|dient|bezwaarschrift)\b/gi) || []).length;
+      const enScore = (text.match(/\b(article|administrative authority|decision|period|applicant|interested party|penalty|weeks|days|unless|provided that|shall|objection|appeal)\b/gi) || []).length;
+      return nlScore > enScore ? "NL" : "EN";
+    }
+
+    async function runWorkflow(opts = {}) {
+      const { stepOverride = null, forceOffline = false, sourceTextOverride = null, sourceNameOverride = null } = opts;
+      const engine = forceOffline ? "offline" : state.engine;
+      const stepNum = stepOverride || state.selectedStep;
+      const customPrompt = document.getElementById("custom-prompt-input").value.trim();
+      const pasted = document.getElementById("pasted-text-input").value.trim();
+
+      let sourceText = sourceTextOverride, sourceName = sourceNameOverride;
+      if (!sourceText) {
+        const parts = state.uploadedFiles.map((f) => f.text);
+        if (pasted) parts.push(pasted);
+        sourceText = parts.join("\n\n").trim();
+        sourceName = state.uploadedFiles[0]?.name || "Pasted_Law_Text.txt";
+      }
+      if (!sourceText) { showToast("Upload a file, paste law text, or click a Dutch/English Awb sample."); return; }
+
+      const lang = detectLanguage(sourceText);
+      let modelName = "Offline Engine";
+      let hfModelObj = null;
+      if (engine === "huggingface") {
+        const repoId = document.getElementById("hf-model-select").value;
+        hfModelObj = (workspace.hf.importedModels || []).find((m) => m.repoId === repoId);
+        if (!hfModelObj) { showToast("Please import or select a Hugging Face model first."); return; }
+        modelName = workspace.hf.isDemo ? `${hfModelObj.repoId} (Demo HF)` : hfModelObj.repoId;
+      }
+
+      state.runCancelled = false;
+      state.abortController = new AbortController();
+      document.getElementById("loading-error-box").classList.add("hidden");
+      document.getElementById("loading-heading").textContent = STEP_META[stepNum].name;
+      document.getElementById("loading-chips").innerHTML = `
+        <span class="chip">${escapeHtml(modelName)}</span>
+        <span class="chip accent">${escapeHtml(STEP_META[stepNum].name)}</span>
+        <span class="chip">${escapeHtml(sourceName)}</span>
+        <span class="chip lang">${lang === "NL" ? "🇳🇱 Nederlands" : "🇬🇧 English"}</span>
+      `;
+      updateLoadingUI(15, 0, stepNum, `Loaded ${sourceName} (${lang}) · Engine: ${engine === "huggingface" ? "Hugging Face" : "Offline Engine"}`);
+      goToPhase(2);
+
+      try {
+        let result;
+        if (engine === "huggingface") {
+          result = await executeHuggingFaceModel(hfModelObj, stepNum, sourceText, customPrompt, lang);
+        } else {
+          result = await executeOfflineLegal(stepNum, sourceText, customPrompt, lang);
+        }
+
+        if (state.runCancelled) return;
+        updateLoadingUI(100, 4, stepNum, "Structured legal output & CSV ready!");
+        await sleep(200);
+        if (state.runCancelled) return;
+
+        const isDemo = isBuiltinAwbSample(sourceText);
+        const chat = {
+          id: "c-" + Date.now(),
+          folderId: null,
+          title: `${lang} · ${STEP_META[stepNum].name}`,
+          isDemo,
+          lang,
+          stepNum,
+          engine,
+          model: modelName,
+          customPrompt,
+          sourceName,
+          sourceText,
+          summary: result.summary,
+          rows: result.rows,
+          updatedAt: Date.now()
+        };
+
+        workspace.chats.unshift(chat);
+        state.activeChatId = chat.id;
+        state.activeLegendFilter = null;
+        saveWorkspace();
+        renderSidebar();
+        renderOutput();
+        goToPhase(3);
+      } catch (err) {
+        if (state.runCancelled || err.name === "AbortError") return;
+        document.getElementById("loading-error-title").textContent = "Hugging Face Inference Error";
+        document.getElementById("loading-error-msg").textContent = err.message || String(err);
+        document.getElementById("loading-error-box").classList.remove("hidden");
+      }
+    }
+
+    function updateLoadingUI(pct, activeIdx, stepNum, log) {
+      document.getElementById("loading-progress").style.width = `${Math.min(100, Math.max(8, pct))}%`;
+      if (log) document.getElementById("loading-live-log").textContent = log;
+      document.getElementById("loading-checklist").innerHTML = STEP_META[stepNum].checklist.map((lbl, i) => {
+        const cls = i < activeIdx ? "done" : i === activeIdx ? "active" : "";
+        return `<div class="check-row ${cls}"><span class="check-icon">${i < activeIdx ? "✓" : ""}</span><span>${lbl}</span></div>`;
+      }).join("");
+    }
+
+    function cancelRun(ret = true) { state.runCancelled = true; if (state.abortController) { try { state.abortController.abort(); } catch (e) {} } if (ret) goToPhase(1); }
+    function fallbackToOfflineAndRun() { setEngine("offline"); runWorkflow({ forceOffline: true }); }
+
+    /* =====================================================================
+       HUGGING FACE INFERENCE PROVIDERS ROUTER EXECUTION
+       ===================================================================== */
+    async function executeHuggingFaceModel(hfModel, stepNum, sourceText, customPrompt, lang) {
+      if (!workspace.hf.connected) {
+        throw new Error("No Hugging Face account is linked. Open 'Profile & Hugging Face' to link a fine-grained hf_... token (with 'Make calls to Inference Providers' enabled) or connect the Demo HF Account.");
+      }
+
+      // Demo HF Account Mode: clearly simulate HF execution using built-in structured parser
+      if (workspace.hf.isDemo) {
+        updateLoadingUI(40, 1, stepNum, `[Demo HF Mode] Simulating ${hfModel.repoId} via built-in structured parser...`);
+        await sleep(320);
+        const sim = await executeOfflineLegal(stepNum, sourceText, customPrompt, lang);
+        sim.summary = `[Demo HF Mode · ${hfModel.repoId}] ${sim.summary} (Simulated locally — link a real hf_... token in Profile for live Hugging Face inference.)`;
+        return sim;
+      }
+
+      const routerUrl = (workspace.hfRouterUrl || "https://router.huggingface.co/v1/chat/completions").trim();
+      updateLoadingUI(35, 1, stepNum, `POST ${routerUrl} (${hfModel.repoId})...`);
+
+      const systemPrompt = `You are Big Brother, a legal informatics engine performing ${STEP_META[stepNum].name} on ${lang === "NL" ? "Dutch" : "English"} statutory text. Return ONLY a valid JSON object matching this exact schema: { "summary": "concise summary", "rows": [ { ${STEP_META[stepNum].columns.map((c) => `"${c}": "..."`).join(", ")} } ] }. Do not include markdown fences or extra commentary.`;
+      const userPrompt = `${customPrompt ? `Additional Instructions:\n${customPrompt}\n\n` : ""}Legal Text:\n${sourceText}`;
+
+      let res;
+      try {
+        res = await fetch(routerUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${workspace.hf.token}`
+          },
+          signal: state.abortController.signal,
+          body: JSON.stringify({
+            model: hfModel.repoId,
+            messages: [
+              { role: "system", content: systemPrompt },
+              { role: "user", content: userPrompt }
+            ],
+            temperature: 0.1
+          })
+        });
+      } catch (netErr) {
+        throw new Error(`Network or CORS error calling ${routerUrl}: ${netErr.message}. Click "Fallback to Offline Engine" to parse this document locally right now.`);
+      }
+
+      if (!res.ok) {
+        let detail = "";
+        try { const errJson = await res.json(); detail = errJson?.error?.message || errJson?.error || ""; } catch (e) {}
+        if (res.status === 401) throw new Error(`HTTP 401 Unauthorized: Check that your hf_... token is valid. ${detail}`);
+        if (res.status === 402) throw new Error(`HTTP 402 Payment Required: Your Hugging Face Inference Providers credits are exhausted or unavailable on this account. ${detail}`);
+        if (res.status === 403) throw new Error(`HTTP 403 Forbidden: Ensure your fine-grained token has the "Make calls to Inference Providers" permission enabled. ${detail}`);
+        throw new Error(`HTTP ${res.status} from Hugging Face Router (${hfModel.repoId}): ${detail || "Model may not currently be routed by an enabled Inference Provider."} You can fall back to the Offline Engine below.`);
+      }
+
+      updateLoadingUI(78, 2, stepNum, `Parsing JSON response from ${hfModel.repoId}...`);
+      const data = await res.json();
+      const rawContent = data?.choices?.[0]?.message?.content || "";
+      return parseLegalLLMJson(rawContent, stepNum, sourceText, customPrompt, lang, hfModel.repoId);
+    }
+
+    async function parseLegalLLMJson(raw, stepNum, sourceText, customPrompt, lang, modelLabel) {
+      try {
+        const cleaned = raw.replace(/```json\s*/gi, "").replace(/```/g, "").trim();
+        const s = cleaned.indexOf("{"), e = cleaned.lastIndexOf("}");
+        if (s !== -1 && e !== -1) {
+          const parsed = JSON.parse(cleaned.slice(s, e + 1));
+          if (Array.isArray(parsed.rows) && parsed.rows.length) {
+            return { summary: parsed.summary || `${STEP_META[stepNum].name} via ${modelLabel}`, rows: parsed.rows };
+          }
+        }
+      } catch (e) {}
+      const fb = await executeOfflineLegal(stepNum, sourceText, customPrompt, lang);
+      fb.summary = `[JSON parse fallback for ${modelLabel}] ${fb.summary}`;
+      return fb;
+    }
+
+    /* =====================================================================
+       DETERMINISTIC OFFLINE LEGAL ENGINE (LEXICON + REGEX PARSER)
+       ===================================================================== */
+    function isBuiltinAwbSample(text) {
+      const norm = text.replace(/\s+/g, " ").trim();
+      return norm === DEMO_LAW_NL.replace(/\s+/g, " ").trim() || norm === DEMO_LAW_EN.replace(/\s+/g, " ").trim();
+    }
+
+    const LEGAL_LEXICON = {
+      ref: /\b(?:Artikel|Article|Art\.?|Section|Sectie|Lid)\s*\d+(?::\d+)?(?:\s*(?:,|lid|paragraph|paragraphs|sub)\s*[\d\s&a-z()]+)?/gi,
+      actor: /\b(?:het bestuursorgaan|bestuursorgaan|de aanvrager|aanvrager|belanghebbende|de minister|minister|de rechter|rechter|werkgever|werknemer|gemeente|the administrative authority|administrative authority|the applicant|applicant|interested party|the court|court|employer|employee|controller|processor|competent authority|party)\b/gi,
+      obligation: /\b(?:dient te worden gegeven|dient|moet|is verplicht|verplicht is|deelt[^.,;]{0,40}mede|is gehouden|shall be given|shall notify|shall|must|is required to|required to|obligated to|owes)\b/gi,
+      condition: /\b(?:indien[^.,;]{0,75}|tenzij[^.,;]{0,65}|wanneer[^.,;]{0,65}|mits[^.,;]{0,65}|voor zover[^.,;]{0,65}|schriftelijke ingebrekestelling|if[^.,;]{0,75}|unless[^.,;]{0,65}|provided that[^.,;]{0,65}|where[^.,;]{0,65}|written notice of default)\b/gi,
+      deadlineVal: /(?:€\s*[\d.,]+|EUR\s*[\d.,]+|\$\s*[\d.,]+|\b(?:ten hoogste\s+|uiterlijk\s+|binnen\s+|maximum of\s+|within\s+)?(?:\d+|een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|twaalf|veertien|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fourteen)\s+(?:dagen|dag|weken|week|maanden|maand|jaren|jaar|uur|days|day|weeks|week|months|month|years|year|hours|hour)\b|\b\d+(?:[.,]\d+)?\s*%)/gi,
+      sanction: /\b(?:verbeurt[^.,;]{0,50}dwangsom|dwangsom|boete|niet-ontvankelijk|schadevergoeding|sanctie|forfeits a penalty[^.,;]{0,30}|penalty|fine|void|liable|damages|sanction|inadmissible)\b/gi
+    };
+
+    const WORD_TO_NUM = {
+      een: "1", one: "1", twee: "2", two: "2", drie: "3", three: "3", vier: "4", four: "4",
+      vijf: "5", five: "5", zes: "6", six: "6", zeven: "7", seven: "7", acht: "8", eight: "8",
+      negen: "9", nine: "9", tien: "10", ten: "10", twaalf: "12", twelve: "12", veertien: "14", fourteen: "14"
+    };
+
+    function slugifyKey(str, fallback) {
+      const s = String(str || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 32);
+      return s || fallback;
+    }
+
+    function parseValueMatch(raw) {
+      const clean = raw.trim();
+      const eur = clean.match(/(€|EUR|\$)\s*([\d.,]+)/i);
+      if (eur) {
+        const numeric = eur[2].replace(/\./g, "").replace(",", ".");
+        const unit = eur[1] === "$" ? "USD" : "EUR";
+        return { dataType: "currency", operator: /ten hoogste|max/i.test(clean) ? "<=" : "==", value: numeric, unit };
+      }
+      const pct = clean.match(/(\d+(?:[.,]\d+)?)\s*%/);
+      if (pct) return { dataType: "percentage", operator: "==", value: pct[1].replace(",", "."), unit: "%" };
+
+      const dur = clean.match(/\b(\d+|een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|twaalf|veertien|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fourteen)\s+(dagen|dag|weken|week|maanden|maand|jaren|jaar|uur|days|day|weeks|week|months|month|years|year|hours|hour)\b/i);
+      if (dur) {
+        const val = WORD_TO_NUM[dur[1].toLowerCase()] || dur[1];
+        const op = /ten hoogste|uiterlijk|binnen|max|within/i.test(clean) ? "<=" : "==";
+        return { dataType: "duration", operator: op, value: val, unit: dur[2].toLowerCase() };
+      }
+      return { dataType: "string", operator: "==", value: clean, unit: "value" };
+    }
+
+    function splitIntoLegalClauses(sourceText, lang) {
+      const rawLines = extractNonEmptyLines(sourceText);
+      const clauses = [];
+      let currentArticle = lang === "NL" ? "Algemene bepaling" : "General Provision";
+
+      rawLines.forEach((line) => {
+        const artHeader = line.match(/^(Artikel|Article|Art\.?|Section)\s*[\d:.a-z,\s()&]+/i);
+        if (artHeader) {
+          currentArticle = artHeader[0].replace(/[:\-–]+$/, "").trim();
+          const rest = line.slice(artHeader[0].length).replace(/^[:\s\-–]+/, "").trim();
+          if (rest) {
+            rest.split(/(?<=[.;])\s+(?=[A-ZÀ-ÿ])/).forEach((sent) => {
+              if (sent.trim().length > 6) clauses.push({ article: currentArticle, text: sent.trim() });
+            });
+          }
+        } else if (line.length > 6) {
+          line.split(/(?<=[.;])\s+(?=[A-ZÀ-ÿ])/).forEach((sent) => {
+            if (sent.trim().length > 6) clauses.push({ article: currentArticle, text: sent.trim() });
+          });
+        }
+      });
+      return clauses.length ? clauses : [{ article: currentArticle, text: sourceText.trim() }];
+    }
+
+    async function executeOfflineLegal(stepNum, sourceText, customPrompt, lang) {
+      updateLoadingUI(35, 1, stepNum, `Detecting language (${lang}) & splitting articles/clauses...`);
+      await sleep(160);
+      if (state.runCancelled) return null;
+
+      // Check for article filter in Custom Prompt (e.g., "only article 4:17" or "focus on 4:13")
+      const promptArticleRefs = customPrompt ? (customPrompt.match(/\b\d+:\d+\b|\b(?:artikel|article|art\.?|section)\s*\d+(?::\d+)?\b/gi) || []) : [];
+      const hasPromptFilter = promptArticleRefs.length > 0;
+
+      // If exact built-in Awb demo and no conflicting article filter, return curated bilingual Awb data
+      if (isBuiltinAwbSample(sourceText) && !hasPromptFilter) {
+        updateLoadingUI(72, 2, stepNum, `Matched curated ${lang} Awb statute for ${STEP_META[stepNum].name}...`);
+        await sleep(160);
+        const d = DEMO_DATA[lang][stepNum];
+        const rows = JSON.parse(JSON.stringify(d.rows));
+        if (customPrompt) {
+          rows.forEach((r) => {
+            if ("Notes" in r) r.Notes = `${r.Notes} · [Prompt focus: ${customPrompt}]`;
+          });
+        }
+        return { summary: d.summary + (customPrompt ? ` · Custom prompt applied: "${customPrompt}"` : ""), rows };
+      }
+
+      updateLoadingUI(68, 2, stepNum, customPrompt ? `Running regex legal extractors with prompt: "${customPrompt}"...` : `Running deterministic legal lexicon & regex extractors...`);
+      await sleep(180);
+      if (state.runCancelled) return null;
+
+      let clauses = splitIntoLegalClauses(sourceText, lang);
+      if (hasPromptFilter) {
+        const filtered = clauses.filter((cl) =>
+          promptArticleRefs.some((ref) => cl.article.toLowerCase().includes(ref.toLowerCase()) || cl.text.toLowerCase().includes(ref.toLowerCase()))
+        );
+        if (filtered.length) clauses = filtered;
+      }
+
+      const rows = [];
+      let annCount = 0, paramCount = 0;
+
+      if (stepNum === 1) {
+        const categoryDefs = [
+          ["Legal Reference", LEGAL_LEXICON.ref],
+          ["Actor", LEGAL_LEXICON.actor],
+          ["Obligation", LEGAL_LEXICON.obligation],
+          ["Condition", LEGAL_LEXICON.condition],
+          ["Deadline/Value", LEGAL_LEXICON.deadlineVal],
+          ["Sanction/Effect", LEGAL_LEXICON.sanction]
+        ];
+
+        clauses.forEach((cl) => {
+          const seenSpans = new Set();
+          categoryDefs.forEach(([cat, regex]) => {
+            const matches = cl.text.match(regex) || [];
+            matches.forEach((m) => {
+              const span = m.trim();
+              const key = `${cat}:${span.toLowerCase()}`;
+              if (span.length > 2 && !seenSpans.has(key)) {
+                seenSpans.add(key);
+                annCount++;
+                rows.push({
+                  Annotation_ID: `ANN-${String(annCount).padStart(2, "0")}`,
+                  Article: cl.article,
+                  Source_Span: span,
+                  Category: cat,
+                  Normalized_Concept: cat === "Deadline/Value"
+                    ? (() => { const pv = parseValueMatch(span); return `${slugifyKey(cl.article, "val")}_value ${pv.operator} ${pv.value} ${pv.unit}`; })()
+                    : slugifyKey(span, `concept_${annCount}`),
+                  Notes: customPrompt ? `Prompt focus: ${customPrompt}` : `Extracted via ${cat} lexicon rule`
+                });
+              }
+            });
+          });
+        });
+
+        // Fallback if plain document had no standard legal triggers
+        if (!rows.length) {
+          clauses.forEach((cl, i) => {
+            rows.push({
+              Annotation_ID: `ANN-${String(i + 1).padStart(2, "0")}`,
+              Article: cl.article,
+              Source_Span: cl.text.slice(0, 60),
+              Category: "Obligation",
+              Normalized_Concept: `clause_${i + 1}`,
+              Notes: customPrompt || "General clause fallback"
+            });
+          });
+        }
+      } else if (stepNum === 2) {
+        clauses.forEach((cl, idx) => {
+          const actors = cl.text.match(LEGAL_LEXICON.actor);
+          const hasCond = LEGAL_LEXICON.condition.test(cl.text);
+          const hasSanc = LEGAL_LEXICON.sanction.test(cl.text);
+          const hasVal = LEGAL_LEXICON.deadlineVal.test(cl.text);
+          const hasObl = LEGAL_LEXICON.obligation.test(cl.text);
+          const cat = hasSanc ? "Sanction / Penalty" : hasCond ? "Conditional Rule" : hasVal ? "Deadline / Threshold" : hasObl ? "Legal Obligation" : "Legal Provision";
+
+          rows.push({
+            Block_ID: `BLK-${String(idx + 1).padStart(2, "0")}`,
+            Article: cl.article,
+            Category: cat,
+            Actor: actors ? actors[0].trim() : (lang === "NL" ? "Bestuursorgaan / Partij" : "Authority / Party"),
+            Text_Block: cl.text,
+            Depends_On: idx === 0 ? "None" : `BLK-${String(idx).padStart(2, "0")}`
+          });
+        });
+      } else if (stepNum === 3) {
+        clauses.forEach((cl, idx) => {
+          const condMatch = cl.text.match(LEGAL_LEXICON.condition);
+          const valMatch = cl.text.match(LEGAL_LEXICON.deadlineVal);
+          const sancMatch = cl.text.match(LEGAL_LEXICON.sanction);
+          const actorMatch = cl.text.match(LEGAL_LEXICON.actor);
+
+          const condExpr = condMatch
+            ? `${slugifyKey(condMatch[0], `cond_${idx + 1}`)} == TRUE`
+            : `${slugifyKey(cl.article, `clause_${idx + 1}`)}_applicable == TRUE`;
+
+          let actionExpr = `apply_${slugifyKey(cl.article, `rule_${idx + 1}`)} = TRUE`;
+          let ruleType = "Obligation";
+          if (valMatch) {
+            const pv = parseValueMatch(valMatch[0]);
+            actionExpr = `${slugifyKey(cl.article, `limit_${idx + 1}`)} ${pv.operator} ${pv.value} ${pv.unit.toUpperCase()}`;
+            ruleType = "Deadline/Value";
+          } else if (sancMatch) {
+            actionExpr = `trigger_${slugifyKey(sancMatch[0], "sanction")} = TRUE`;
+            ruleType = "Sanction";
+          } else if (actorMatch) {
+            actionExpr = `${slugifyKey(actorMatch[0], "actor")}_duty_fulfilled = TRUE`;
+          }
+
+          rows.push({
+            Rule_ID: `RULE-${String(idx + 1).padStart(2, "0")}`,
+            Source_Block_ID: `BLK-${String(idx + 1).padStart(2, "0")}`,
+            Rule_Name: `${cl.article} — ${ruleType}`,
+            Rule_Type: ruleType,
+            Condition_IF: condExpr,
+            Action_THEN: actionExpr,
+            Formal_Syntax: `IF ${condExpr}\nTHEN ${actionExpr}`,
+            Article_Ref: cl.article
+          });
+        });
+      } else {
+        clauses.forEach((cl, idx) => {
+          const ruleId = `RULE-${String(idx + 1).padStart(2, "0")}`;
+          const vals = cl.text.match(LEGAL_LEXICON.deadlineVal) || [];
+          const conds = cl.text.match(LEGAL_LEXICON.condition) || [];
+
+          vals.forEach((v) => {
+            paramCount++;
+            const pv = parseValueMatch(v);
+            rows.push({
+              Param_ID: `PARAM-${String(paramCount).padStart(2, "0")}`,
+              Rule_ID: ruleId,
+              Parameter_Key: `${slugifyKey(cl.article, "art")}_${pv.dataType}_${paramCount}`,
+              Data_Type: pv.dataType,
+              Operator: pv.operator,
+              Value: pv.value,
+              Unit: pv.unit,
+              Legal_Source: cl.article
+            });
+          });
+
+          if (!vals.length) {
+            paramCount++;
+            rows.push({
+              Param_ID: `PARAM-${String(paramCount).padStart(2, "0")}`,
+              Rule_ID: ruleId,
+              Parameter_Key: conds.length ? slugifyKey(conds[0], `cond_flag_${paramCount}`) : `${slugifyKey(cl.article, "clause")}_required`,
+              Data_Type: "boolean",
+              Operator: "==",
+              Value: "TRUE",
+              Unit: "flag",
+              Legal_Source: cl.article
+            });
+          }
+        });
+      }
+
+      const promptSummary = customPrompt ? ` · Custom prompt applied: "${customPrompt}"` : "";
+      return {
+        summary: `Offline Engine parsed ${clauses.length} legal clause(s) into ${rows.length} structured ${STEP_META[stepNum].name} row(s) (${lang}).${promptSummary}`,
+        rows
+      };
+    }
+
+    /* =====================================================================
+       11. PAGE 3 OUTPUT RENDERING
+       ===================================================================== */
+    function renderOutput() {
+      const chat = getActiveChat();
+      if (!chat) return;
+      const meta = STEP_META[chat.stepNum || 1];
+
+      document.getElementById("output-chat-title").value = chat.title;
+      document.getElementById("output-summary-text").textContent = chat.summary || "";
+      document.getElementById("output-meta-chips").innerHTML = `
+        <span class="chip accent">${escapeHtml(meta.name)}</span>
+        <span class="chip">${escapeHtml(chat.model)}</span>
+        <span class="chip">${escapeHtml(chat.sourceName || "law.txt")}</span>
+        <span class="chip lang">${chat.lang === "NL" ? "🇳🇱 NL" : "🇬🇧 EN"}</span>
+      `;
+
+      const nextBtn = document.getElementById("next-step-btn");
+      if (chat.stepNum < 4) {
+        nextBtn.classList.remove("hidden");
+        nextBtn.textContent = `Next: ${STEP_META[chat.stepNum + 1].name} →`;
+      } else {
+        nextBtn.classList.add("hidden");
+      }
+
+      const cmpBtn = document.getElementById("compare-lang-btn");
+      if (chat.isDemo) {
+        cmpBtn.classList.remove("hidden");
+        cmpBtn.textContent = `Compare in ${chat.lang === "NL" ? "🇬🇧 English" : "🇳🇱 Nederlands"}`;
+      } else {
+        cmpBtn.classList.add("hidden");
+      }
+
+      renderStepVisual(chat);
+      renderEditableTable(chat);
+      const csvText = buildCSV(chat);
+      document.getElementById("csv-preview-pre").textContent = csvText;
+      document.getElementById("csv-stats-badge").textContent = `${(chat.rows || []).length} rows · ${meta.columns.length} cols`;
+      setOutputTab(state.outputTab);
+    }
+
+    function regenerateCurrentRun() {
+      const chat = getActiveChat();
+      if (!chat) return;
+      selectLegalStep(chat.stepNum || 1);
+      setEngine(chat.engine === "huggingface" ? "huggingface" : "offline");
+      document.getElementById("custom-prompt-input").value = chat.customPrompt || "";
+      runWorkflow({ stepOverride: chat.stepNum || 1, sourceTextOverride: chat.sourceText, sourceNameOverride: chat.sourceName });
+    }
+
+    function toggleLegendFilter(cat) {
+      state.activeLegendFilter = state.activeLegendFilter === cat ? null : cat;
+      renderStepVisual(getActiveChat());
+    }
+
+    function renderStepVisual(chat) {
+      const el = document.getElementById("step-visual-container");
+      const rows = chat.rows || [];
+
+      if (chat.stepNum === 1) {
+        const cats = [
+          ["Actor", "ann-actor"],
+          ["Obligation", "ann-obligation"],
+          ["Condition", "ann-condition"],
+          ["Deadline/Value", "ann-timeframe"],
+          ["Legal Reference", "ann-reference"],
+          ["Sanction/Effect", "ann-sanction"]
+        ];
+        const clsFor = (c) => {
+          const low = (c || "").toLowerCase();
+          if (low.includes("actor")) return "ann-actor";
+          if (low.includes("oblig") || low.includes("action")) return "ann-obligation";
+          if (low.includes("cond")) return "ann-condition";
+          if (low.includes("dead") || low.includes("time") || low.includes("val")) return "ann-timeframe";
+          if (low.includes("ref")) return "ann-reference";
+          return "ann-sanction";
+        };
+        const matchesFilter = (c) => {
+          if (!state.activeLegendFilter) return true;
+          return clsFor(c) === clsFor(state.activeLegendFilter);
+        };
+
+        const legend = `<div class="legend-bar">${cats.map(([k, cls]) => `<button type="button" class="legend-item ${cls} ${state.activeLegendFilter && state.activeLegendFilter !== k ? "dim" : ""}" onclick="toggleLegendFilter('${k}')">${k}</button>`).join("")}</div>`;
+
+        let txt = escapeHtml(chat.sourceText || "");
+        [...rows].sort((a, b) => (b.Source_Span || "").length - (a.Source_Span || "").length).forEach((r) => {
+          const span = escapeHtml(r.Source_Span || "");
+          if (span.length > 2) {
+            const cls = clsFor(r.Category);
+            const dim = matchesFilter(r.Category) ? "" : "dim";
+            txt = txt.replace(span, `<mark class="ann-mark ${cls} ${dim}" title="${escapeHtml(r.Normalized_Concept || "")}">${span}<span class="ann-tag">${escapeHtml(r.Category || "Tag")}</span></mark>`);
+          }
+        });
+        el.innerHTML = `${legend}<div class="law-doc-card">${txt.split(/\n+/).map((p) => `<p style="margin:0;">${p}</p>`).join("")}</div>`;
+      } else if (chat.stepNum === 2) {
+        el.innerHTML = `<div class="cards-grid">${rows.map((r) => `
+          <div class="block-card">
+            <div class="block-card-head"><span class="id-badge">${escapeHtml(r.Block_ID)}</span><span class="type-badge">${escapeHtml(r.Category)}</span></div>
+            <div class="block-quote">${escapeHtml(r.Text_Block)}</div>
+            <div class="block-meta-row"><span><strong>Article:</strong> ${escapeHtml(r.Article)}</span>·<span><strong>Actor:</strong> ${escapeHtml(r.Actor)}</span>·<span><strong>Depends:</strong> ${escapeHtml(r.Depends_On)}</span></div>
+          </div>`).join("")}</div>`;
+      } else if (chat.stepNum === 3) {
+        const hl = (s) => escapeHtml(s).replace(/\b(IF|ELSE)\b/g, '<span class="kw-if">$1</span>').replace(/\b(THEN)\b/g, '<span class="kw-then">$1</span>').replace(/\b(AND|OR|IN|MIN|MAX)\b/g, '<span class="kw-and">$1</span>');
+        el.innerHTML = `<div class="rules-stack">${rows.map((r) => `
+          <div class="rule-card">
+            <div class="block-card-head">
+              <div class="row-flex"><span class="id-badge">${escapeHtml(r.Rule_ID)}</span><strong>${escapeHtml(r.Rule_Name)}</strong></div>
+              <div class="row-flex"><span class="type-badge">${escapeHtml(r.Rule_Type || "Rule")}</span><span class="chip">From ${escapeHtml(r.Source_Block_ID)}</span><span class="chip accent">${escapeHtml(r.Article_Ref)}</span></div>
+            </div>
+            <pre class="rule-code">${hl(r.Formal_Syntax || "")}</pre>
+          </div>`).join("")}</div>`;
+      } else {
+        el.innerHTML = `<div class="cards-grid">${rows.map((r) => `
+          <div class="param-card">
+            <div class="block-card-head"><span class="id-badge">${escapeHtml(r.Param_ID)}</span><span class="type-badge">${escapeHtml(r.Data_Type)}</span></div>
+            <div style="font-family:var(--font-mono); font-size:13.5px; font-weight:700;">${escapeHtml(r.Parameter_Key)}</div>
+            <div class="param-val-pill"><span>${escapeHtml(r.Operator)}</span><span>${escapeHtml(r.Value)} ${escapeHtml(r.Unit)}</span></div>
+            <div class="block-meta-row"><span><strong>Rule:</strong> ${escapeHtml(r.Rule_ID)}</span>·<span><strong>Source:</strong> ${escapeHtml(r.Legal_Source)}</span></div>
+          </div>`).join("")}</div>`;
+      }
+    }
+
+    function renderEditableTable(chat) {
+      const cols = STEP_META[chat.stepNum || 1].columns;
+      document.getElementById("editable-table-head").innerHTML = `<tr>${cols.map((c) => `<th>${escapeHtml(c)}</th>`).join("")}<th style="width:36px;"></th></tr>`;
+      document.getElementById("editable-table-body").innerHTML = (chat.rows || []).map((row, rIdx) => `
+        <tr>
+          ${cols.map((col) => `<td><div class="cell-edit ${col.includes("Syntax") || col.includes("ID") ? "cell-mono" : ""}" contenteditable="true" onblur="updateTableCell(${rIdx}, '${col}', this.innerText)">${escapeHtml(row[col] ?? "")}</div></td>`).join("")}
+          <td><button type="button" class="mini-btn danger" onclick="deleteTableRow(${rIdx})">✕</button></td>
+        </tr>`).join("");
+    }
+
+    function updateTableCell(rIdx, col, val) {
+      const chat = getActiveChat();
+      if (!chat || !chat.rows[rIdx]) return;
+      const t = val.trim();
+      if (chat.rows[rIdx][col] !== t) {
+        chat.rows[rIdx][col] = t;
+        saveWorkspace();
+        renderStepVisual(chat);
+        document.getElementById("csv-preview-pre").textContent = buildCSV(chat);
+        showToast("Cell updated (Visual View & CSV synced)");
+      }
+    }
+
+    function addTableRow() {
+      const chat = getActiveChat();
+      if (!chat) return;
+      const row = {};
+      STEP_META[chat.stepNum].columns.forEach((c, i) => { row[c] = i === 0 ? `NEW-${chat.rows.length + 1}` : ""; });
+      chat.rows.push(row);
+      saveWorkspace(); renderOutput(); renderSidebar();
+    }
+
+    function deleteTableRow(i) { const chat = getActiveChat(); if (!chat) return; chat.rows.splice(i, 1); saveWorkspace(); renderOutput(); renderSidebar(); }
+
+    function setOutputTab(tab) {
+      state.outputTab = tab;
+      ["step", "table", "csv"].forEach((t) => {
+        document.getElementById(`out-tab-${t}`).classList.toggle("active", t === tab);
+        document.getElementById(`out-panel-${t}`).classList.toggle("hidden", t !== tab);
+      });
+    }
+
+    function runNextLegalStep() {
+      const chat = getActiveChat();
+      if (!chat || chat.stepNum >= 4) return;
+      const next = chat.stepNum + 1;
+      if (chat.isDemo) {
+        const targetId = `demo-${chat.lang.toLowerCase()}-${next}`;
+        if (workspace.chats.some((c) => c.id === targetId)) { openChat(targetId); return; }
+      }
+      selectLegalStep(next);
+      runWorkflow({ stepOverride: next, sourceTextOverride: chat.sourceText, sourceNameOverride: chat.sourceName });
+    }
+
+    function toggleCompareLanguage() {
+      const chat = getActiveChat();
+      if (!chat || !chat.isDemo) return;
+      const other = chat.lang === "NL" ? "en" : "nl";
+      const targetId = `demo-${other}-${chat.stepNum}`;
+      if (workspace.chats.some((c) => c.id === targetId)) { openChat(targetId); showToast(`Switched to ${other.toUpperCase()} · ${STEP_META[chat.stepNum].name}`); }
+    }
+
+    function handleFollowup(e) {
+      e.preventDefault();
+      const inp = document.getElementById("followup-input"), q = inp.value.trim(), chat = getActiveChat();
+      if (!q || !chat) return;
+      inp.value = "";
+      if (/^add\s+/i.test(q)) {
+        const row = {};
+        STEP_META[chat.stepNum].columns.forEach((c, i) => { row[c] = i === 0 ? `CUSTOM-${chat.rows.length + 1}` : i === 2 ? q.replace(/^add\s+/i, "") : "Follow-up"; });
+        chat.rows.push(row);
+      }
+      chat.summary += ` · Follow-up: "${q}"`;
+      saveWorkspace(); renderOutput(); showToast("Follow-up applied");
+    }
+
+    /* =====================================================================
+       12. RFC-4180 CSV & MARKDOWN EXPORTS + UTILITIES
+       ===================================================================== */
+    function escapeCSV(v, delim) {
+      const s = String(v ?? "");
+      const needsQuote = s.includes(delim) || /[",\r\n]/.test(s);
+      return needsQuote ? `"${s.replace(/"/g, '""')}"` : s;
+    }
+    function buildCSV(chat) {
+      const cols = STEP_META[chat.stepNum || 1].columns;
+      const delim = workspace.csvDelimiter || ",";
+      return [cols.map((c) => escapeCSV(c, delim)).join(delim), ...(chat.rows || []).map((r) => cols.map((c) => escapeCSV(r[c] ?? "", delim)).join(delim))].join("\r\n");
+    }
+
+    function downloadCSV() {
+      const chat = getActiveChat(); if (!chat) return;
+      const prefix = workspace.csvBom !== false ? "\uFEFF" : "";
+      const blob = new Blob([prefix + buildCSV(chat)], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `big-brother-${STEP_META[chat.stepNum].slug}.csv`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      showToast(`Downloaded big-brother-${STEP_META[chat.stepNum].slug}.csv`);
+    }
+
+    function downloadMarkdown() {
+      const chat = getActiveChat(); if (!chat) return;
+      const cols = STEP_META[chat.stepNum].columns;
+      const md = `# Big Brother — ${chat.title}\n\n${chat.summary}\n\n| ${cols.join(" | ")} |\n| ${cols.map(() => "---").join(" | ")} |\n` +
+        (chat.rows || []).map((r) => `| ${cols.map((c) => String(r[c] ?? "").replace(/\n/g, " ")).join(" | ")} |`).join("\n");
+      const blob = new Blob([md], { type: "text/markdown;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `big-brother-${STEP_META[chat.stepNum].slug}.md`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      showToast(`Downloaded big-brother-${STEP_META[chat.stepNum].slug}.md`);
+    }
+
+    function copyCSV() {
+      const chat = getActiveChat(); if (!chat) return;
+      copyText(buildCSV(chat), "CSV copied to clipboard");
+    }
+
+    function copyCurrentOutput() {
+      const chat = getActiveChat(); if (!chat) return;
+      if (state.outputTab === "csv") { copyCSV(); return; }
+      const cols = STEP_META[chat.stepNum].columns;
+      const md = `# Big Brother — ${chat.title}\n\n${chat.summary}\n\n| ${cols.join(" | ")} |\n| ${cols.map(() => "---").join(" | ")} |\n` +
+        (chat.rows || []).map((r) => `| ${cols.map((c) => String(r[c] ?? "").replace(/\n/g, " ")).join(" | ")} |`).join("\n");
+      copyText(md, "Output copied to clipboard");
+    }
+
+    function openSettingsModal() {
+      document.getElementById("settings-hf-router").value = workspace.hfRouterUrl || "https://router.huggingface.co/v1/chat/completions";
+      document.getElementById("settings-csv-delim").value = workspace.csvDelimiter || ",";
+      document.getElementById("settings-csv-bom").checked = workspace.csvBom !== false;
+      document.getElementById("settings-modal").classList.add("open");
+    }
+    function closeSettingsModal() { document.getElementById("settings-modal").classList.remove("open"); }
+    function saveSettings() {
+      workspace.hfRouterUrl = document.getElementById("settings-hf-router").value.trim() || "https://router.huggingface.co/v1/chat/completions";
+      workspace.csvDelimiter = document.getElementById("settings-csv-delim").value || ",";
+      workspace.csvBom = document.getElementById("settings-csv-bom").checked;
+      saveWorkspace();
+      updateHfEngineNote();
+      if (state.activeChatId) renderOutput();
+      closeSettingsModal();
+      showToast("Settings saved");
+    }
+
+    function extractNonEmptyLines(s) { return String(s || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean); }
+    function formatBytes(b) { return b < 1024 ? b + " B" : (b / 1024).toFixed(1) + " KB"; }
+    function escapeHtml(s) { return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+    function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+    function copyText(text, msg) {
+      const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); showToast(msg); } catch (e) { showToast("Copy failed"); }
+      document.body.removeChild(ta);
+    }
+
+    let toastTimer = null;
+    function showToast(msg, undo = false) {
+      document.getElementById("toast-msg").textContent = msg;
+      document.getElementById("toast-undo-btn").classList.toggle("hidden", !undo);
+      document.getElementById("toast").classList.add("open");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, undo ? 5000 : 2800);
+    }
+    function hideToast() { document.getElementById("toast").classList.remove("open"); }
+  </script>
+</body>
+</html>
